@@ -37,8 +37,8 @@ export async function generateStaticParams() {
 
 const TEMPS_CONFIG = {
   Passé: { bg: 'bg-conj-passe', header: 'bg-sahla-olive text-white', border: 'border-sahla-olive/20' },
-  Présent: { bg: 'bg-conj-present', header: 'bg-sahla-blue text-white', border: 'border-sahla-blue/20' },
-  Impératif: { bg: 'bg-sahla-bgAlt', header: 'bg-sahla-primary text-white', border: 'border-sahla-primary/20' },
+  Présent: { bg: 'bg-conj-present', header: 'bg-sahla-blueDark text-white', border: 'border-sahla-blue/20' },
+  Impératif: { bg: 'bg-sahla-bgAlt', header: 'bg-sahla-primaryDark text-white', border: 'border-sahla-primary/20' },
 } as const;
 
 type Temps = keyof typeof TEMPS_CONFIG;
@@ -79,7 +79,7 @@ export default async function ConjugaisonVerbePage({ params }: Props) {
       <div className="mb-8">
         <h1 className="font-display font-arabizi text-4xl font-black text-sahla-dark mb-1">{verbe.verbe_arabizi}</h1>
         <p className="text-xl text-sahla-textSecondary">{verbe.sens_fr}</p>
-        <p className="text-sahla-textSecondary/50 text-sm mt-1 font-mono">{verbe.verb_id}</p>
+        <p className="text-sahla-textSecondary text-sm mt-1 font-mono">{verbe.verb_id}</p>
       </div>
 
       {/* Tableaux de conjugaison */}
@@ -96,12 +96,13 @@ export default async function ConjugaisonVerbePage({ params }: Props) {
                 <h2 className="font-display font-bold text-base">{temps}</h2>
               </div>
               <table className={`w-full text-sm ${cfg.bg}`}>
+                <caption className="sr-only">{`Conjugaison de ${verbe.verbe_arabizi} au ${temps}`}</caption>
                 <tbody>
                   {PRONOMS.map((pronom) => (
                     <tr key={pronom} className="border-b border-white/60 last:border-0">
-                      <td className="px-4 py-2.5 text-sahla-textSecondary text-xs font-medium">
+                      <th scope="row" className="px-4 py-2.5 text-left text-xs font-medium text-sahla-textSecondary">
                         {PRONOM_LABELS[pronom]}
-                      </td>
+                      </th>
                       <td className="px-4 py-2.5 font-bold text-sahla-dark text-right font-arabizi">
                         {conj?.[pronom] ?? '—'}
                       </td>
@@ -136,7 +137,7 @@ export default async function ConjugaisonVerbePage({ params }: Props) {
       <div className="mt-8">
         <Link
           href="/conjugaison"
-          className="inline-flex items-center gap-1 text-sm text-sahla-textSecondary hover:text-sahla-primary transition-colors"
+          className="inline-flex items-center gap-1 text-sm text-sahla-textSecondary hover:text-sahla-primaryDark transition-colors"
         >
           <ChevronLeft size={16} />
           Retour à tous les verbes

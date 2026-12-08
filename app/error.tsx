@@ -43,7 +43,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
           </Link>
         </div>
         {error.digest && (
-          <p className="mt-8 font-mono text-xs text-sahla-textSecondary/70">
+          <p className="mt-8 font-mono text-xs text-sahla-textSecondary">
             Référence : {error.digest}
           </p>
         )}

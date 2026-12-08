@@ -42,7 +42,7 @@ export default function MotDuJour() {
 
       <p className="text-white/80 text-lg font-medium mb-1">{mot.traduction_fr}</p>
       {mot.traduction_en && (
-        <p className="text-white/50 text-sm mb-4">{mot.traduction_en}</p>
+        <p className="text-white/75 text-sm mb-4">{mot.traduction_en}</p>
       )}
 
       {mot.exemple_arabizi && (
@@ -51,7 +51,7 @@ export default function MotDuJour() {
             <InteractivePhrase phrase={mot.exemple_arabizi} lookupMot={lookupMot} />
           </p>
           {mot.exemple_fr && (
-            <p className="text-white/50 text-sm italic">{mot.exemple_fr}</p>
+            <p className="text-white/75 text-sm italic">{mot.exemple_fr}</p>
           )}
         </div>
       )}

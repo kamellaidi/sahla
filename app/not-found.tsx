@@ -18,7 +18,7 @@ export default function NotFound() {
         <SearchBar compact className="mb-6" />
         <Link
           href="/dictionnaire"
-          className="text-sm font-semibold text-sahla-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary focus-visible:ring-offset-2 rounded"
+          className="text-sm font-semibold text-sahla-primaryDark hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary focus-visible:ring-offset-2 rounded"
         >
           Parcourir le dictionnaire →
         </Link>

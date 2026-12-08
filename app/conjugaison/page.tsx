@@ -43,10 +43,10 @@ export default async function ConjugaisonPage() {
             className="bg-white rounded-xl border border-sahla-bgAlt border-l-4 border-l-transparent hover:border-l-sahla-primary transition-all p-4 group"
           >
             <div className="flex items-center justify-between mb-1">
-              <span className="font-arabizi font-bold text-sahla-dark group-hover:text-sahla-primary transition-colors text-base">
+              <span className="font-arabizi font-bold text-sahla-dark group-hover:text-sahla-primaryDark transition-colors text-base">
                 {verbe.verbe_arabizi}
               </span>
-              <span className="text-xs text-sahla-textSecondary/50 font-mono">{verbe.verb_id}</span>
+              <span className="text-xs text-sahla-textSecondary font-mono">{verbe.verb_id}</span>
             </div>
             <p className="text-sahla-textSecondary text-sm">{verbe.sens_fr}</p>
           </Link>

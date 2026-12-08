@@ -14,7 +14,7 @@ export default function MotCard({ mot, compact = false }: MotCardProps) {
       className="block bg-white rounded-xl border border-sahla-bgAlt border-l-4 border-l-transparent hover:border-l-sahla-primary transition-all p-4 group"
     >
       <div className="flex items-start justify-between gap-2 mb-1">
-        <span className="font-display font-bold text-sahla-dark group-hover:text-sahla-primary transition-colors text-base font-arabizi">
+        <span className="font-display font-bold text-sahla-dark group-hover:text-sahla-primaryDark transition-colors text-base font-arabizi">
           {mot.mot_arabizi}
         </span>
         <Badge label={mot.categorie} />

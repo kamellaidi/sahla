@@ -30,7 +30,7 @@ export default function MotDetailClient({ mot, conjugaisons, verbe }: MotDetailC
           {mot.exemple_fr && (
             <p className="text-sahla-textSecondary text-sm italic mt-2">{mot.exemple_fr}</p>
           )}
-          <p className="text-sahla-textSecondary/60 text-xs mt-3 flex items-center gap-1">
+          <p className="text-sahla-textSecondary text-xs mt-3 flex items-center gap-1">
             <Info size={11} className="text-sahla-primary" />
             Clique sur les mots soulignés pour voir leur définition
           </p>
@@ -51,7 +51,7 @@ export default function MotDetailClient({ mot, conjugaisons, verbe }: MotDetailC
             </h2>
             <Link
               href={`/conjugaison/${mot.verb_id}`}
-              className="text-xs text-sahla-primary font-medium hover:underline"
+              className="text-xs text-sahla-primaryDark font-medium hover:underline"
             >
               Tableau complet →
             </Link>

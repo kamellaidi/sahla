@@ -56,7 +56,7 @@ export default async function GrammairePage() {
               <div className="w-9 h-9 bg-sahla-bgAlt rounded-lg flex items-center justify-center">
                 <BookText size={18} className="text-sahla-primary" />
               </div>
-              <h2 className="font-display font-bold text-sahla-dark group-hover:text-sahla-primary transition-colors">
+              <h2 className="font-display font-bold text-sahla-dark group-hover:text-sahla-primaryDark transition-colors">
                 {theme.theme}
               </h2>
             </div>

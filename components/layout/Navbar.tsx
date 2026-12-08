@@ -33,7 +33,7 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-sm font-medium text-sahla-textSecondary hover:text-sahla-primary transition-colors"
+                className="text-sm font-medium text-sahla-textSecondary hover:text-sahla-primaryDark transition-colors"
               >
                 {link.label}
               </Link>
@@ -49,15 +49,17 @@ export default function Navbar() {
           <button
             className="lg:hidden p-2 rounded-md text-sahla-textSecondary hover:bg-sahla-bgAlt"
             onClick={() => setOpen(!open)}
-            aria-label="Menu"
+            aria-expanded={open}
+            aria-controls="menu-mobile"
+            aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'}
           >
-            {open ? <X size={20} /> : <Menu size={20} />}
+            {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           </button>
         </div>
 
         {/* Mobile menu */}
         {open && (
-          <div className="lg:hidden pb-4 pt-2 border-t border-sahla-bgAlt">
+          <div id="menu-mobile" className="lg:hidden pb-4 pt-2 border-t border-sahla-bgAlt">
             <div className="mb-3">
               <SearchBar placeholder="Cherche un mot..." />
             </div>
@@ -67,7 +69,7 @@ export default function Navbar() {
                   key={link.href}
                   href={link.href}
                   onClick={() => setOpen(false)}
-                  className="px-3 py-2 rounded-md text-sm font-medium text-sahla-dark hover:bg-sahla-bgAlt hover:text-sahla-primary transition-colors"
+                  className="px-3 py-2 rounded-md text-sm font-medium text-sahla-dark hover:bg-sahla-bgAlt hover:text-sahla-primaryDark transition-colors"
                 >
                   {link.label}
                 </Link>

@@ -83,7 +83,7 @@ export default async function DialoguesPage() {
               <div className="w-10 h-10 bg-sahla-bgAlt rounded-xl flex items-center justify-center mb-3">
                 <Icon size={20} className="text-sahla-primary" />
               </div>
-              <h2 className="font-display font-bold text-sahla-dark group-hover:text-sahla-primary transition-colors mb-1">
+              <h2 className="font-display font-bold text-sahla-dark group-hover:text-sahla-primaryDark transition-colors mb-1">
                 {theme.theme}
               </h2>
               <p className="text-sahla-textSecondary text-sm">

@@ -81,7 +81,7 @@ export default async function GrammaireThemePage({ params }: Props) {
       <div className="mt-10">
         <Link
           href="/grammaire"
-          className="inline-flex items-center gap-1 text-sm text-sahla-textSecondary hover:text-sahla-primary transition-colors"
+          className="inline-flex items-center gap-1 text-sm text-sahla-textSecondary hover:text-sahla-primaryDark transition-colors"
         >
           <ChevronLeft size={16} />
           Retour à tous les thèmes

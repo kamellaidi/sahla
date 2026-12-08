@@ -163,9 +163,9 @@ export default async function MotPage({ params }: Props) {
                   <Link
                     key={m.id}
                     href={`/dictionnaire/${m.slug}`}
-                    className="flex items-center justify-between py-2 border-b border-sahla-bgAlt last:border-0 hover:text-sahla-primary transition-colors group"
+                    className="flex items-center justify-between py-2 border-b border-sahla-bgAlt last:border-0 hover:text-sahla-primaryDark transition-colors group"
                   >
-                    <span className="font-arabizi font-semibold text-sm group-hover:text-sahla-primary transition-colors">
+                    <span className="font-arabizi font-semibold text-sm group-hover:text-sahla-primaryDark transition-colors">
                       {m.mot_arabizi}
                     </span>
                     <span className="text-sahla-textSecondary text-xs">{m.traduction_fr}</span>
@@ -174,7 +174,7 @@ export default async function MotPage({ params }: Props) {
               </div>
               <Link
                 href={`/dictionnaire?categorie=${mot.categorie}`}
-                className="text-xs text-sahla-primary font-medium mt-3 inline-block hover:underline"
+                className="text-xs text-sahla-primaryDark font-medium mt-3 inline-block hover:underline"
               >
                 Voir tous les mots en &quot;{mot.categorie}&quot; →
               </Link>
@@ -188,11 +188,11 @@ export default async function MotPage({ params }: Props) {
         {prev ? (
           <Link
             href={`/dictionnaire/${prev.slug}`}
-            className="flex items-center gap-2 text-sm text-sahla-textSecondary hover:text-sahla-primary transition-colors group"
+            className="flex items-center gap-2 text-sm text-sahla-textSecondary hover:text-sahla-primaryDark transition-colors group"
           >
             <ChevronLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
             <span>
-              <span className="text-gray-400 block text-xs">Précédent</span>
+              <span className="text-sahla-textSecondary block text-xs">Précédent</span>
               <span className="font-semibold">{prev.mot_arabizi}</span>
             </span>
           </Link>
@@ -202,10 +202,10 @@ export default async function MotPage({ params }: Props) {
         {next && (
           <Link
             href={`/dictionnaire/${next.slug}`}
-            className="flex items-center gap-2 text-sm text-sahla-textSecondary hover:text-sahla-primary transition-colors group text-right"
+            className="flex items-center gap-2 text-sm text-sahla-textSecondary hover:text-sahla-primaryDark transition-colors group text-right"
           >
             <span>
-              <span className="text-gray-400 block text-xs">Suivant</span>
+              <span className="text-sahla-textSecondary block text-xs">Suivant</span>
               <span className="font-semibold">{next.mot_arabizi}</span>
             </span>
             <ChevronRight size={18} className="group-hover:translate-x-0.5 transition-transform" />

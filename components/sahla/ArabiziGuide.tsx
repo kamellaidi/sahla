@@ -13,10 +13,10 @@ export default function ArabiziGuide({ compact = false }: { compact?: boolean })
       <table className="w-full text-sm border-collapse">
         <thead>
           <tr className="bg-sahla-dark text-white">
-            <th className="text-left px-4 py-3 font-display font-semibold rounded-tl-lg">Chiffre</th>
-            <th className="text-left px-4 py-3 font-display font-semibold">Lettre arabe</th>
-            <th className="text-left px-4 py-3 font-display font-semibold">Exemple</th>
-            {!compact && <th className="text-left px-4 py-3 font-display font-semibold rounded-tr-lg">Note</th>}
+            <th scope="col" className="text-left px-4 py-3 font-display font-semibold rounded-tl-lg">Chiffre</th>
+            <th scope="col" className="text-left px-4 py-3 font-display font-semibold">Lettre arabe</th>
+            <th scope="col" className="text-left px-4 py-3 font-display font-semibold">Exemple</th>
+            {!compact && <th scope="col" className="text-left px-4 py-3 font-display font-semibold rounded-tr-lg">Note</th>}
           </tr>
         </thead>
         <tbody>

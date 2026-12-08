@@ -23,8 +23,9 @@ const config: Config = {
           dark: '#1A1A2E',
           olive: '#2D6A4F',
           blue: '#4A90B8',
+          blueDark: '#3C7A9E',
           text: '#1A1A2E',
-          textSecondary: '#6B6B7B',
+          textSecondary: '#5F5F6E',
         },
         conj: {
           passe: '#E8F0E5',

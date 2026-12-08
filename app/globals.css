@@ -58,7 +58,7 @@ h1, h2, h3, h4, h5, h6 {
   }
 
   .word-interactive:hover {
-    color: theme('colors.sahla.primary');
+    color: theme('colors.sahla.primaryDark');
   }
 }
 

@@ -29,13 +29,13 @@ export default function Footer() {
             <div className="font-display text-2xl font-black mb-3">
               sahla<span className="text-sahla-primary">.dz</span>
             </div>
-            <p className="text-white/60 text-sm leading-relaxed max-w-xs">
+            <p className="text-white/80 text-sm leading-relaxed max-w-xs">
               La dardja, c&apos;est sahla. Apprends l&apos;arabe algérien comme on le parle vraiment.
             </p>
-            <p className="text-white/40 text-xs mt-3 italic font-arabizi">
+            <p className="text-white/75 text-xs mt-3 italic font-arabizi">
               &ldquo;El-3ilm nour.&rdquo;
             </p>
-            <p className="text-white/40 text-xs mt-1">
+            <p className="text-white/75 text-xs mt-1">
               La connaissance est lumière.
             </p>
             <div className="flex gap-3 mt-4">
@@ -53,7 +53,7 @@ export default function Footer() {
           {/* Links */}
           {SECTIONS.map((section) => (
             <div key={section.title}>
-              <h3 className="font-display font-semibold text-sm text-white/50 uppercase tracking-wide mb-3">
+              <h3 className="font-display font-semibold text-sm text-white/75 uppercase tracking-wide mb-3">
                 {section.title}
               </h3>
               <ul className="space-y-2">
@@ -72,7 +72,7 @@ export default function Footer() {
           ))}
         </div>
 
-        <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-white/40">
+        <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-white/75">
           <span>© {new Date().getFullYear()} Sahla. Tous droits réservés.</span>
           <span className="inline-flex items-center gap-1.5">
             Fait avec <Heart size={12} className="text-sahla-primary fill-sahla-primary" /> pour la diaspora algérienne

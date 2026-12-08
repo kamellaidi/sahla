@@ -60,15 +60,15 @@ export default function GuideArabiziPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-sahla-bg border-b border-sahla-bgAlt">
-                <th className="text-left px-4 py-3 font-semibold text-sahla-textSecondary">Arabizi</th>
-                <th className="text-left px-4 py-3 font-semibold text-sahla-textSecondary">Arabe</th>
-                <th className="text-left px-4 py-3 font-semibold text-sahla-textSecondary">Exemple</th>
+                <th scope="col" className="text-left px-4 py-3 font-semibold text-sahla-textSecondary">Arabizi</th>
+                <th scope="col" className="text-left px-4 py-3 font-semibold text-sahla-textSecondary">Arabe</th>
+                <th scope="col" className="text-left px-4 py-3 font-semibold text-sahla-textSecondary">Exemple</th>
               </tr>
             </thead>
             <tbody>
               {ALPHABET_TABLE.map((row, i) => (
                 <tr key={row.latin} className={`border-b border-sahla-bgAlt ${i % 2 === 0 ? '' : 'bg-sahla-bg/50'}`}>
-                  <td className="px-4 py-3 font-bold text-sahla-primary font-arabizi">{row.latin}</td>
+                  <td className="px-4 py-3 font-bold text-sahla-primaryDark font-arabizi">{row.latin}</td>
                   <td className="px-4 py-3 text-lg">{row.arabe}</td>
                   <td className="px-4 py-3 text-sahla-textSecondary italic font-arabizi">{row.ex}</td>
                 </tr>

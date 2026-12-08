@@ -15,9 +15,9 @@ export default function Breadcrumbs({ crumbs }: BreadcrumbsProps) {
     <nav aria-label="Fil d'ariane" className="flex items-center gap-1 text-sm text-sahla-textSecondary mb-4 flex-wrap">
       {crumbs.map((crumb, index) => (
         <span key={index} className="flex items-center gap-1">
-          {index > 0 && <ChevronRight size={14} className="text-sahla-textSecondary/50" />}
+          {index > 0 && <ChevronRight size={14} className="text-sahla-textSecondary" />}
           {crumb.href ? (
-            <Link href={crumb.href} className="hover:text-sahla-primary transition-colors">
+            <Link href={crumb.href} className="hover:text-sahla-primaryDark transition-colors">
               {crumb.label}
             </Link>
           ) : (

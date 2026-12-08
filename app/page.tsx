@@ -92,7 +92,7 @@ export default async function HomePage() {
               La dardja,{' '}
               <span className="text-sahla-primary">c&apos;est sahla.</span>
             </h1>
-            <p className="text-white/60 text-lg md:text-xl mb-10 leading-relaxed">
+            <p className="text-white/80 text-lg md:text-xl mb-10 leading-relaxed">
               Apprends l&apos;arabe algérien comme on le parle vraiment.
               <br className="hidden sm:block" />
               Dictionnaire, conjugaison, grammaire et dialogues.
@@ -129,7 +129,7 @@ export default async function HomePage() {
               <card.icon size={28} className={`${card.iconColor} mb-4`} />
               <h3 className="font-display font-bold text-lg mb-2 text-sahla-dark">{card.title}</h3>
               <p className="text-sm text-sahla-textSecondary leading-relaxed mb-4">{card.desc}</p>
-              <span className="text-sm font-semibold text-sahla-primary group-hover:gap-2 inline-flex items-center gap-1 transition-all">
+              <span className="text-sm font-semibold text-sahla-primaryDark group-hover:gap-2 inline-flex items-center gap-1 transition-all">
                 Explorer →
               </span>
             </Link>
@@ -154,7 +154,7 @@ export default async function HomePage() {
                 </h2>
                 <Link
                   href="/guide-arabizi"
-                  className="text-sm text-sahla-primary font-medium hover:underline"
+                  className="text-sm text-sahla-primaryDark font-medium hover:underline"
                 >
                   Guide complet →
                 </Link>

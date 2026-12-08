@@ -64,7 +64,7 @@ export default function DictionnairePage() {
           onSearch={setQuery}
         />
         {isSearching && (
-          <p className="text-sm text-sahla-textSecondary mt-2">
+          <p className="text-sm text-sahla-textSecondary mt-2" role="status" aria-live="polite">
             {searchLoading
               ? 'Recherche...'
               : `${searchResults.length} résultat${searchResults.length !== 1 ? 's' : ''} pour « ${query} »`}
@@ -74,10 +74,12 @@ export default function DictionnairePage() {
 
       {/* Filtres catégories */}
       {!isSearching && (
-        <div className="flex flex-wrap gap-2 mb-6">
+        <div className="flex flex-wrap gap-2 mb-6" role="group" aria-label="Filtrer par catégorie">
           <button
+            type="button"
+            aria-pressed={categorieActive === ''}
             onClick={() => setCategorieActive('')}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary focus-visible:ring-offset-2 ${
               categorieActive === ''
                 ? 'bg-sahla-dark text-white'
                 : 'bg-sahla-bgAlt text-sahla-textSecondary hover:bg-sahla-bgAlt/80'
@@ -88,8 +90,10 @@ export default function DictionnairePage() {
           {categories.map((cat) => (
             <button
               key={cat}
+              type="button"
+              aria-pressed={categorieActive === cat}
               onClick={() => setCategorieActive(cat)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors capitalize ${
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary focus-visible:ring-offset-2 ${
                 categorieActive === cat
                   ? 'bg-sahla-dark text-white'
                   : 'bg-sahla-bgAlt text-sahla-textSecondary hover:bg-sahla-bgAlt/80'
@@ -138,25 +142,29 @@ export default function DictionnairePage() {
 
       {/* Pagination */}
       {!isSearching && totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3 mt-10">
+        <nav className="mt-10 flex items-center justify-center gap-3" aria-label="Pagination du dictionnaire">
           <button
+            type="button"
             disabled={page === 1}
             onClick={() => setPage((p) => p - 1)}
-            className="p-2 rounded-lg border border-sahla-bgAlt disabled:opacity-40 hover:bg-sahla-bgAlt transition-colors"
+            aria-label="Page précédente"
+            className="rounded-lg border border-sahla-bgAlt p-2 transition-colors hover:bg-sahla-bgAlt focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary disabled:opacity-40"
           >
-            <ChevronLeft size={18} />
+            <ChevronLeft size={18} aria-hidden="true" />
           </button>
-          <span className="text-sm text-sahla-textSecondary">
+          <span className="text-sm text-sahla-textSecondary" role="status" aria-live="polite">
             Page {page} sur {totalPages}
           </span>
           <button
+            type="button"
             disabled={page === totalPages}
             onClick={() => setPage((p) => p + 1)}
-            className="p-2 rounded-lg border border-sahla-bgAlt disabled:opacity-40 hover:bg-sahla-bgAlt transition-colors"
+            aria-label="Page suivante"
+            className="rounded-lg border border-sahla-bgAlt p-2 transition-colors hover:bg-sahla-bgAlt focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary disabled:opacity-40"
           >
-            <ChevronRight size={18} />
+            <ChevronRight size={18} aria-hidden="true" />
           </button>
-        </div>
+        </nav>
       )}
     </div>
   );
