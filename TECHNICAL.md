@@ -16,7 +16,12 @@
 8. [Recherche intelligente](#recherche-intelligente)
 9. [SEO & Metadata](#seo--metadata)
 10. [Design system](#design-system)
-11. [Décisions techniques notables](#décisions-techniques-notables)
+11. [Accessibilité](#accessibilité)
+12. [Sécurité](#sécurité)
+13. [Gestion des erreurs](#gestion-des-erreurs)
+14. [Vérifier en local sans Supabase](#vérifier-en-local-sans-supabase)
+15. [Décisions techniques notables](#décisions-techniques-notables)
+16. [Dette technique connue](#dette-technique-connue)
 
 ---
 
@@ -54,7 +59,9 @@ Sahla est une application Next.js 14 (App Router) qui sert un dictionnaire de da
 ```
 app/
 ├── layout.tsx                       # Layout racine (Navbar + Footer + fonts Google)
-├── page.tsx                         # Landing page (hero, stats, mot du jour)
+├── page.tsx                         # Landing page — Server Component async, revalidate 3600
+├── error.tsx                        # Boundary d'erreur (bouton Réessayer, digest)
+├── not-found.tsx                    # 404 avec champ de recherche
 ├── robots.ts                        # Génère robots.txt
 ├── sitemap.ts                       # Génère sitemap.xml dynamiquement depuis la BDD
 ├── globals.css                      # Styles globaux + classes utilitaires
@@ -92,17 +99,30 @@ components/
 │   ├── StatsBar.tsx                 # Compteurs animés (2327 mots, 69 verbes...)
 │   └── ArabiziGuide.tsx             # Mini-table arabizi
 ├── ui/                              # Composants génériques
-│   ├── SearchBar.tsx                # Input recherche avec debounce
+│   ├── SearchBar.tsx                # Input recherche (label sr-only, role=search)
 │   ├── Badge.tsx                    # Badge catégorie coloré
+│   ├── ErrorNotice.tsx              # Encart d'erreur (role=alert)
 │   └── Breadcrumbs.tsx              # Fil d'Ariane
 └── layout/
     ├── Navbar.tsx                   # Header sticky + menu mobile
     └── Footer.tsx                   # Footer dark
 
-hooks/                               # Custom hooks (toute la logique data)
-lib/                                 # Types, client Supabase, utilitaires
+hooks/                               # Couche data côté client
+lib/
+├── env.ts                           # Validation des variables d'environnement
+├── validation.ts                    # Normalisation des entrées externes (?q=, ?categorie=)
+├── queries/                         # Accès aux données côté serveur
+│   ├── stats.ts                     # Compteurs de contenu lus en base
+│   └── unwrap.ts                    # Remontée des erreurs Supabase
+├── supabase.ts                      # Client unique
+├── types.ts                         # Types du domaine + pronoms
+└── utils.ts                         # cn, slugs, tokens, couleurs de catégorie
 scripts/                             # Import Excel + schéma SQL
 ```
+
+> Il n'y a pas de dossier `public/` ni `constants/` : ils ne contenaient que des
+> restes de templates et ont été supprimés. Le projet n'utilise aucune librairie
+> de composants (ni Radix, ni heroicons) : tout est écrit à la main sur Tailwind.
 
 ---
 
@@ -147,10 +167,39 @@ dialogues                grammaire
 | `idx_mots_slug` | mots | B-tree | Lookup rapide par slug (pages détail) |
 | `idx_mots_categorie` | mots | B-tree | Filtre par catégorie |
 | `idx_mots_verb_id` | mots | B-tree | Jointure mot ↔ verbe |
-| `idx_mots_search` | mots | **GIN** | Full-text search sur `mot_arabizi \|\| traduction_fr` |
+| `idx_mots_search` | mots | **GIN** | Full-text sur `mot_arabizi \|\| traduction_fr` — **inutilisé** (voir ci-dessous) |
 | `idx_conj_verb` | conjugaisons | B-tree | Lookup conjugaisons par verbe |
 | `idx_dial_theme` | dialogues | B-tree | Filtrage par thème |
 | `idx_gram_theme` | grammaire | B-tree | Filtrage par thème |
+
+> `idx_mots_search` n'est pas utilisé par la recherche actuelle, qui fait des
+> comparaisons de sous-chaîne (`strpos`) et non du `to_tsvector`. Sur ~2 300
+> lignes le parcours séquentiel reste sous la milliseconde. Si le lexique
+> grossit beaucoup, passer à `pg_trgm` — avec un wrapper `IMMUTABLE` autour de
+> `unaccent()`, sans quoi l'expression n'est pas indexable.
+
+### Fonction `search_mots`
+
+```sql
+CREATE OR REPLACE FUNCTION search_mots(q text)
+RETURNS SETOF mots
+LANGUAGE sql STABLE SECURITY INVOKER
+SET search_path = public, pg_catalog
+```
+
+Elle est appelée en RPC par `useMotSearch`. Trois points de conception :
+
+- `unaccent(lower(...))` des deux côtés de la comparaison → « cafe » trouve
+  « café », « HOPITAL » trouve « hôpital » ;
+- `strpos()` et non `LIKE '%…%'` → la recherche est **littérale** : un terme
+  contenant `%` ou `_` n'élargit pas la requête ;
+- `q` est un **paramètre**, jamais concaténé dans du SQL dynamique.
+
+Le classement met en tête la correspondance exacte sur l'arabizi, puis le début
+de mot, puis la traduction exacte, puis le reste. Limite : 60 résultats.
+
+**Cette fonction doit être exécutée à la main dans le dashboard Supabase.** Sans
+elle, l'appel RPC échoue et le hook retombe sur son repli.
 
 ### Sécurité (RLS)
 
@@ -231,7 +280,7 @@ Le projet utilise le pattern **Server Component pour le layout + Client Componen
 
 | Page | Rendu | Data fetching | Justification |
 |------|-------|---------------|---------------|
-| `/` (Home) | Client | `useRandomMot()` | Mot du jour change chaque jour |
+| `/` (Home) | **Serveur + ISR** | `getSahlaStats()`, `revalidate = 3600` | Compteurs lus en base, rafraîchis chaque heure ; le mot du jour reste client |
 | `/dictionnaire` | Client | `useMots()`, `useMotSearch()` | Recherche live, pagination, filtres |
 | `/dictionnaire/[slug]` | **Hybride** | Server fetch + client lookup | SEO (metadata) + interactivité (popovers) |
 | `/conjugaison` | Client | `useConjugaisons()` | Liste dynamique |
@@ -239,6 +288,23 @@ Le projet utilise le pattern **Server Component pour le layout + Client Componen
 | `/grammaire/[theme]` | Client | `useGrammaire()` | Accordéons dépliables |
 | `/dialogues/[theme]` | **Hybride** | Server fetch + client lookup | SEO + mots interactifs |
 | `/guide-arabizi` | Static | Aucun (données en dur) | Contenu fixe |
+
+### Metadata : `generateMetadata` et son piège
+
+Les pages qui affichent des compteurs sont passées de `metadata` statique à
+`generateMetadata` async. Une leçon apprise en route :
+
+> **Une exception levée dans `generateMetadata` n'est pas captée par
+> `app/error.tsx`.** Elle produit un 500 au corps vide, sans page lisible.
+
+D'où deux variantes dans `lib/queries/stats.ts` :
+
+| Fonction | Comportement en cas d'échec | Usage |
+|----------|------------------------------|-------|
+| `getSahlaStats()` | **lève** une erreur | corps des pages → `error.tsx` s'affiche |
+| `getSahlaStatsForMetadata()` | renvoie `null` et logue | `generateMetadata` → la description perd ses chiffres, la page reste lisible |
+
+Le contenu échoue franchement, la metadata dégrade. C'est délibéré.
 
 ### Navigation entre mots (prev/next)
 
@@ -265,16 +331,26 @@ Tous les hooks sont dans `hooks/` et utilisent le client Supabase directement. I
 ### `useMotSearch` — Recherche avec debounce
 
 ```
-Utilisateur tape → 300ms pause → RPC search_mots(q) → résultats
-                                        │
-                                        ▼ (si erreur)
-                                  Fallback ILIKE %q%
+Utilisateur tape → parseSearchQuery() → 300ms pause → RPC search_mots(q)
+                                                            │
+                                                            ▼ (si la RPC manque)
+                                          2 × .ilike() séparés, puis fusion
 ```
 
-- Debounce de 300ms via `setTimeout` dans un `useEffect`
-- Appel RPC PostgreSQL `search_mots()` qui utilise `unaccent()` + `to_tsvector`
-- Fallback automatique sur `ILIKE` si la fonction RPC n'est pas déployée
-- Limite : 60 résultats max
+- Le terme passe par `parseSearchQuery()` : caractères de contrôle retirés,
+  espaces coupés, longueur plafonnée à 60
+- Debounce de 300 ms via `setTimeout` dans un `useEffect`
+- Chemin normal : RPC `search_mots(q)`, le terme part en **paramètre**
+- Repli : **deux filtres `.ilike()` distincts** (`mot_arabizi`, puis
+  `traduction_fr`), résultats dédoublonnés par `id`
+- Limite : 60 résultats
+
+> **Pourquoi pas `.or()`.** Le repli utilisait
+> `.or('mot_arabizi.ilike.%<q>%,traduction_fr.ilike.%<q>%')`, construit par
+> concaténation du terme venu de l'URL. PostgREST sépare les filtres d'un `or=`
+> par des virgules : une virgule dans le terme modifiait donc la **structure**
+> du filtre. Deux `.ilike()` séparés suppriment ce vecteur, le client Supabase
+> encodant la valeur de chaque filtre.
 
 ### `useMotLookup` — Cache singleton
 
@@ -297,6 +373,11 @@ Composants suivants :
 - Le cache est une `Map<string, Mot>` indexée par token normalisé
 - `normalizeToken("kta3,") → "kta3"` — insensible à la ponctuation
 - Pattern : **singleton au niveau module** + hook React pour le state
+- En cas d'échec, la promesse est **libérée** : un échec n'est pas mis en cache
+  pour toute la session, un remontage réessaie
+
+> Limite assumée : ce hook charge les ~2 300 mots côté client. C'est ce qui rend
+> les popovers instantanés, mais le coût croît linéairement avec le lexique.
 
 ### `useRandomMot` — Mot du jour déterministe
 
@@ -314,18 +395,23 @@ function getDayIndex(total: number): number {
 
 ### Résumé des hooks
 
-| Hook | Requête | Cache | Particularité |
-|------|---------|-------|---------------|
-| `useMots` | Paginé + filtre catégorie | Non | `count: 'exact'` pour pagination |
-| `useMotBySlug` | Single par slug | Non | Utilisé comme vérification client |
-| `useMotSearch` | RPC `search_mots` | Non | Debounce 300ms + fallback ILIKE |
-| `useMotLookup` | Fetch ALL mots (1x) | **Singleton** | Map en mémoire, partagé entre composants |
-| `useRandomMot` | Count + range | Non | Seed = date du jour |
-| `useConjugaisons` | All verbes | Non | Trié par verb_id |
-| `useConjugaison` | Verbe + conjugaisons | Non | Requêtes parallèles |
-| `useDialogues` | Filtré par theme_slug | Non | Calcule les counts par thème |
-| `useGrammaire` | Filtré par theme_slug | Non | Calcule les counts par thème |
-| `useCategories` | Distinct catégorie | Non | Utilise `.select('categorie')` puis déduplique JS |
+| Hook | Requête | Cache | Erreur exposée | Utilisé par |
+|------|---------|-------|----------------|-------------|
+| `useMots` | Paginé + filtre catégorie | Non | oui | `/dictionnaire` |
+| `useMotSearch` | RPC + repli `ilike` | Non | oui | `/dictionnaire` |
+| `useMotLookup` | Fetch ALL mots (1×) | **Singleton** | oui | fiches, dialogues, mot du jour |
+| `useRandomMot` | Count + range | Non | oui | `MotDuJour` |
+| `useCategories` | Distinct catégorie | Non | oui | `/dictionnaire` |
+| `useMotBySlug` | Single par slug | Non | — | **personne** |
+| `useConjugaisons` | All verbes | Non | — | **personne** |
+| `useConjugaison` | Verbe + conjugaisons | Non | — | **personne** |
+| `useDialogues` | Filtré par theme_slug | Non | — | **personne** |
+| `useGrammaire` | Filtré par theme_slug | Non | — | **personne** |
+
+> **Cinq hooks ne sont importés nulle part.** Les pages correspondantes
+> interrogent Supabase côté serveur en direct. Ils sont conservés parce qu'ils
+> sont la base de la future couche services, mais c'est du code mort en l'état :
+> à utiliser ou à supprimer, pas à laisser indéfiniment.
 
 **Pour un non-dev :** Les hooks sont des "robinets de données" réutilisables. Chaque hook sait comment aller chercher un type de données précis (un mot, une liste, un résultat de recherche). Le plus malin est le cache de lookup : au lieu de demander 100 fois "c'est quoi ce mot ?", il charge tout le dictionnaire une seule fois et répond instantanément ensuite.
 
@@ -364,19 +450,38 @@ phrase.match(/[a-zA-Z0-9éàèùâêîôûëïüæœ']+|[^\sa-zA-Z0-9éàèùâ�
 - Préserve les espaces et la ponctuation comme tokens séparés
 - Les chiffres (3, 7, 9...) font partie des mots — essentiel pour l'arabizi
 
-**Popover :** Un popover custom (pas Radix) positionné en absolu sous le mot cliqué, avec :
-- Le mot en arabizi + badge catégorie coloré
-- Traduction FR + EN
-- Lien vers la page complète du mot
+**Popover :** écrit à la main (aucune dépendance), positionné en absolu **sous le
+mot cliqué** et ramené dans la fenêtre s'il dépasserait à droite
+(`computePosition()` compare le rectangle du mot à celui du conteneur ; la
+largeur du popover et la marge sont des constantes nommées). Il contient le mot
+en arabizi, le badge de catégorie, les traductions FR/EN et le lien vers la
+fiche.
 
-**Fermeture :** Click outside via `mousedown` listener sur `document`.
+**Fermeture :** clic extérieur (`mousedown` sur `document`) **ou** touche Échap,
+qui rend le focus au mot déclencheur.
+
+**Accessibilité :** chaque mot est un `<button>` portant `aria-haspopup`,
+`aria-expanded` et `aria-controls` ; le popover est un `role="dialog"` nommé qui
+reçoit le focus à l'ouverture. Un bouton de fermeture en `sr-only` sert les
+lecteurs d'écran sans touche Échap.
+
+> Le conteneur est un `<span>`, pas un `<div>` : le composant est rendu à
+> l'intérieur de `<p>`, où un `<div>` serait du HTML invalide.
 
 ### `ConjugaisonTable` — Onglets de conjugaison
 
-- Utilise `@radix-ui/react-tabs` pour les onglets Passé / Présent / Impératif
-- Chaque onglet est coloré (vert / bleu / orange via `conj.passe`, `conj.present`, `conj.imperatif`)
+- Onglets Passé / Présent / Impératif gérés par un simple `useState` — **pas de
+  Radix** ni d'autre librairie (une version antérieure de ce document
+  l'affirmait à tort)
+- Motif ARIA complet : `role="tablist"` / `tab` / `tabpanel`, `aria-selected`,
+  et `tabIndex` sur le seul onglet actif
+- Chaque onglet est coloré via `conj-passe`, `conj-present`, `conj-imperatif` ;
+  les fonds d'en-tête à texte blanc utilisent les variantes foncées
+  (`sahla-olive`, `sahla-blueDark`, `sahla-primaryDark`) pour le contraste
 - 8 pronoms dans l'ordre : ana, nta, nti, howa, hiya, hna, ntouma, houma
-- Labels bilingues : `أنا — ana (je)` (arabe + arabizi + français)
+- Labels trilingues : `أنا — ana (je)` (arabe + arabizi + français)
+- Les pronoms sont des `<th scope="row">` et chaque tableau porte une légende
+  `sr-only`
 
 **Pour un non-dev :** Quand on lit une phrase d'exemple, chaque mot est comme un lien : on clique dessus et une bulle apparaît avec sa définition. C'est la fonctionnalité centrale de l'app — elle transforme chaque phrase en mini-leçon interactive.
 
@@ -386,40 +491,39 @@ phrase.match(/[a-zA-Z0-9éàèùâêîôûëïüæœ']+|[^\sa-zA-Z0-9éàèùâ�
 
 ### Côté PostgreSQL
 
-```sql
--- Index GIN pour la recherche full-text
-CREATE INDEX idx_mots_search ON mots USING gin(
-  to_tsvector('simple', mot_arabizi || ' ' || traduction_fr)
-);
-```
-
-La fonction RPC `search_mots(q)` (à déployer manuellement) utilise :
-- `unaccent()` — "acheter" trouve "achète"
-- `to_tsvector('simple', ...)` — tokenisation simple (pas de stemming français)
-- Configuration `simple` plutôt que `french` car l'arabizi n'est pas du français
+La fonction `search_mots(q)` (voir [Base de données](#base-de-données)) applique
+`unaccent(lower(...))` des deux côtés de la comparaison et utilise `strpos()`
+pour une recherche littérale. Elle est dans `scripts/supabase-schema.sql` et
+**doit être exécutée à la main** dans le dashboard Supabase.
 
 ### Côté client
 
 ```
-[SearchBar]
+[SearchBar]  (label sr-only, role="search")
     │ onChange
     ▼
 [useMotSearch]
-    │ debounce 300ms
+    │ parseSearchQuery() puis debounce 300 ms
     ▼
 supabase.rpc('search_mots', { q })
     │
     ├── Succès → résultats affichés
     │
-    └── Erreur (RPC manquante) → fallback :
-        supabase.from('mots')
-          .or('mot_arabizi.ilike.%q%, traduction_fr.ilike.%q%')
-          .limit(60)
+    └── Échec (RPC absente) → repli :
+        .ilike('mot_arabizi', '%terme%')   ─┐
+        .ilike('traduction_fr', '%terme%') ─┴→ fusion, dédoublonnage par id
 ```
 
-**Pour un non-dev :** La barre de recherche comprend le français même avec des accents. Quand on tape "acheter", elle trouve aussi "achète". Si la fonctionnalité avancée de recherche n'est pas encore installée sur le serveur, elle se rabat sur une recherche plus simple automatiquement.
+Les deux chemins traitent le terme comme une **valeur**, jamais comme un
+fragment de requête. Une erreur du repli est affichée à l'utilisateur
+(`ErrorNotice`) au lieu d'être tue.
 
----
+### Ce que la recherche ne fait pas
+
+Pas de stemming, pas de tolérance aux fautes, pas de pondération par fréquence.
+« achète » ne trouve pas « acheter ». La configuration `simple` est volontaire :
+l'arabizi n'est pas du français, et un stemmer français ferait plus de dégâts
+que de bien sur `9ahwa` ou `kta3`.
 
 ## SEO & Metadata
 
@@ -454,7 +558,21 @@ Priority 0.7  → /dictionnaire/[slug], /guide-arabizi
 Priority 0.6  → /conjugaison/[verbId], /grammaire/[theme], /dialogues/[theme]
 ```
 
-Toutes les requêtes sont parallélisées via `Promise.all`.
+Toutes les requêtes sont parallélisées via `Promise.all`, et chaque résultat
+passe par `unwrap()` : si Supabase renvoie une erreur, la génération du sitemap
+échoue bruyamment au lieu de publier un sitemap amputé.
+
+`lastModified` vient de `mots.created_at` quand la colonne est renseignée,
+sinon de la date du build.
+
+### Metadata de la page d'accueil
+
+`app/page.tsx` expose un `generateMetadata()` qui injecte les compteurs réels
+dans le titre et la description. Ce code tourne **hors** du périmètre
+d'`app/error.tsx` : une exception y produit un HTTP 500 au corps vide, pas la
+page d'erreur. C'est pour ça qu'il appelle `getSahlaStatsForMetadata()`
+(tolérante) et non `getSahlaStats()` (qui lève). Voir
+[Gestion des erreurs](#gestion-des-erreurs).
 
 ### robots.txt
 
@@ -464,7 +582,7 @@ Allow: /
 Sitemap: https://sahla.app/sitemap.xml
 ```
 
-**Pour un non-dev :** Chaque page du dictionnaire a un titre et une description uniques pour Google. Un fichier sitemap liste automatiquement les 2 500+ pages du site pour que les moteurs de recherche les trouvent toutes.
+**Pour un non-dev :** Chaque page du dictionnaire a un titre et une description uniques pour Google. Un fichier sitemap liste automatiquement toutes les pages du site (une par mot, une par verbe, une par thème) pour que les moteurs de recherche les trouvent. Le nombre de pages n'est pas écrit en dur : il suit la base.
 
 ---
 
@@ -474,15 +592,37 @@ Sitemap: https://sahla.app/sitemap.xml
 
 | Token | Hex | Usage |
 |-------|-----|-------|
-| `sahla-primary` | `#C17817` | Couleur principale (boutons, liens, accents) |
+| `sahla-primary` | `#C17817` | Ambre — icônes, fonds, grands titres |
+| `sahla-primaryDark` | `#A06412` | Ambre foncé — **texte courant et liens** |
 | `sahla-bg` | `#FBF7F0` | Fond principal — beige chaud |
 | `sahla-bgAlt` | `#F5EDE3` | Fond alternatif, bordures |
 | `sahla-dark` | `#1A1A2E` | Texte principal, hero, footer |
+| `sahla-text` | `#1A1A2E` | Alias sémantique de `dark` pour le texte |
+| `sahla-textSecondary` | `#5F5F6E` | Texte secondaire (6,1:1 sur `bg`) |
 | `sahla-olive` | `#2D6A4F` | Accent vert |
-| `sahla-blue` | `#4A90B8` | Accent bleu méditerranéen |
+| `sahla-blue` | `#4A90B8` | Accent bleu méditerranéen (fonds, icônes) |
+| `sahla-blueDark` | `#3C7A9E` | Bleu foncé — texte sur fond clair |
 | `conj-passe` | `#E8F0E5` | Fond onglet Passé (vert clair) |
 | `conj-present` | `#E5EEF5` | Fond onglet Présent (bleu clair) |
 | `conj-imperatif` | `#F5EDE3` | Fond onglet Impératif (beige) |
+
+`tailwind.config.ts` est la **source de vérité unique**. `app/globals.css` dérive
+ses variables CSS de ces valeurs via `theme()`, et le JSX n'utilise que les
+classes générées (`text-sahla-primaryDark`, `bg-sahla-bgAlt`…) — jamais de hex
+en dur.
+
+### La règle de contraste
+
+`sahla-primary` (`#C17817`) sur `#FFFFFF` donne **3,52:1**. C'est sous le
+minimum WCAG AA de 4,5:1 pour du texte normal. Conséquence pratique :
+
+| Usage | Token à utiliser |
+|-------|------------------|
+| Texte courant, liens, labels | `sahla-primaryDark` (4,8:1) |
+| Icônes, fonds, bordures | `sahla-primary` |
+| Titres ≥ 24 px ou ≥ 19 px gras | `sahla-primary` accepté (seuil 3:1) |
+
+Même logique pour `sahla-blue` → `sahla-blueDark` sur fond clair.
 
 ### Typographie
 
@@ -491,6 +631,7 @@ Sitemap: https://sahla.app/sitemap.xml
 | `font-sans` | DM Sans | Corps de texte |
 | `font-display` | Outfit | Titres, logo, headings |
 | `font-mono` | JetBrains Mono | IDs de verbes, code |
+| `font-arabizi` | JetBrains Mono | Mots en arabizi (alias sémantique) |
 
 ### Couleurs de badges par catégorie
 
@@ -505,7 +646,13 @@ couleurs    → rose     animaux    → lime     santé      → red
 religion    → emerald  expressions→ violet
 ```
 
-Catégorie inconnue → `gray-100`.
+Les variantes (`verbe`/`verbes`, `education`/`éducation`, `sante`/`santé`,
+`chiffres`/`nombres`) pointent vers la même couleur, parce que les données
+d'import ne sont pas normalisées. La map vit dans `lib/utils.ts`
+(`getCategoryColor()`), pas dans un dossier `constants/`.
+
+Catégorie inconnue → `gray-100`. Chaque couple est en `-100` / `-800`, ce qui
+garantit le contraste AA sans vérification au cas par cas.
 
 ### Classes utilitaires custom
 
@@ -516,6 +663,229 @@ Catégorie inconnue → `gray-100`.
 | `.word-interactive` | Style des mots cliquables (underline dotted) |
 
 **Pour un non-dev :** Le site utilise une palette de couleurs chaudes inspirée du Maghreb (beige, ambre, vert olive). Chaque catégorie de mots a sa propre couleur pour la repérer visuellement. Trois polices de caractères sont utilisées : une pour les titres, une pour le texte courant, et une à chasse fixe pour les identifiants techniques.
+
+---
+
+## Accessibilité
+
+Cible : **WCAG 2.1 niveau AA**. L'état de référence est **0 violation axe-core**
+sur les six pages principales (`/`, `/dictionnaire`, `/dictionnaire/[slug]`,
+`/conjugaison`, `/grammaire`, `/dialogues`).
+
+### Ce qui a été corrigé
+
+| Problème | Correction |
+|----------|------------|
+| Contraste ambre insuffisant | Tokens `primaryDark` / `blueDark` pour le texte |
+| Champs de recherche sans nom | `<label class="sr-only">` + `role="search"` |
+| Onglets de conjugaison non annoncés | Pattern ARIA `tablist` / `tab` / `tabpanel` |
+| Mots cliquables sans état | `aria-haspopup="dialog"` + `aria-expanded` |
+| Popover non fermable au clavier | `Escape` ferme et restaure le focus |
+| Tableaux sans en-tête de ligne | `<th scope="row">` + `<caption class="sr-only">` |
+| Filtres de catégorie muets | `aria-pressed` sur chaque bouton |
+| Chargements silencieux | `role="status"` / `aria-live="polite"` |
+
+### Vérifier
+
+```bash
+npm run build && npm start
+# dans un autre terminal, axe-core installé hors du projet :
+node /chemin/vers/axe-runner.js http://localhost:3000
+```
+
+axe-core n'est **pas** une dépendance du projet : l'installer dans
+`package.json` ajouterait un paquet lourd pour un usage ponctuel. On l'installe
+dans un dossier à part et on l'appelle via Playwright (pré-installé sur les
+environnements de dev cloud).
+
+### Ce qu'axe ne voit pas
+
+axe détecte environ un tiers des critères WCAG. Restent à vérifier à la main :
+l'ordre de tabulation réel, la pertinence des textes alternatifs, la cohérence
+des titres, et le rendu sous lecteur d'écran. Aucune de ces vérifications n'a
+été faite avec un lecteur d'écran réel (VoiceOver / NVDA) — c'est une dette
+assumée, listée plus bas.
+
+**Pour un non-dev :** le site est utilisable au clavier seul et lisible par les
+logiciels qui lisent l'écran à voix haute. Un outil automatique ne trouve plus
+aucun défaut, mais un test avec une vraie personne malvoyante reste à faire.
+
+---
+
+## Sécurité
+
+L'app est **lecture seule et sans authentification** : pas de compte, pas de
+formulaire qui écrit, pas de session, pas de cookie. Ça supprime d'office une
+bonne partie de l'OWASP Top 10 (contrôle d'accès cassé, fixation de session,
+CSRF). Ce qui reste :
+
+### Entrées externes
+
+Deux seulement : le terme de recherche et le paramètre `?categorie=`. Les deux
+passent par `lib/validation.ts` :
+
+```typescript
+parseSearchQuery(raw)   // retire les caractères de contrôle, trim, max 60 car.
+parseCategorie(raw)     // idem, max 40 car.
+toLiteralIlikePattern() // retire % et _ pour une recherche littérale
+```
+
+La catégorie est ensuite **confrontée à la liste réelle** des catégories en
+base : une valeur inconnue est écartée, pas renvoyée au client.
+
+### Injection
+
+| Vecteur | Statut |
+|---------|--------|
+| SQL | Pas de SQL concaténé. `search_mots($1)` est paramétrée, `.ilike()` passe la valeur hors requête |
+| Filtres PostgREST | `.or()` **n'est plus utilisé** : sa syntaxe est une chaîne où une virgule injectée change le filtre |
+| XSS | Aucun `dangerouslySetInnerHTML`. React échappe tout par défaut |
+| Prototype pollution | Aucun merge d'objet venant de l'extérieur |
+
+### Secrets
+
+| Variable | Exposée au client | Pourquoi |
+|----------|-------------------|----------|
+| `NEXT_PUBLIC_SUPABASE_URL` | oui | nécessaire au client navigateur |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | oui | clé **anon**, conçue pour ça |
+
+Il n'y a **aucune `service_role` key** dans le code ni dans le bundle. La clé
+anon ne donne accès qu'à ce que les politiques RLS autorisent : `SELECT USING
+(true)` sur les tables publiques, aucune politique d'écriture. Le script
+d'import, lui, lit `.env.local` en local et n'est jamais déployé.
+
+`lib/env.ts` valide les variables au démarrage et échoue avec un message
+actionnable plutôt que de laisser passer un `undefined` jusqu'au premier appel
+réseau.
+
+### En-têtes
+
+`next.config.js` sert sur toutes les routes :
+
+| En-tête | Valeur |
+|---------|--------|
+| `Content-Security-Policy` | `default-src 'self'`, `connect-src` limité à l'origine Supabase, `frame-ancestors 'none'`, `object-src 'none'` |
+| `X-Content-Type-Options` | `nosniff` |
+| `X-Frame-Options` | `DENY` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | caméra, micro, géoloc désactivés |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` |
+
+**Le compromis assumé :** `script-src` autorise `'unsafe-inline'`. Next injecte
+des scripts inline pour l'hydratation ; une CSP à base de nonce demanderait un
+middleware qui réécrit l'en-tête à chaque requête, donc du rendu dynamique sur
+des pages aujourd'hui statiques. `'unsafe-eval'` n'est présent qu'en dev.
+`connect-src` reste verrouillé sur Supabase, donc un script injecté ne peut pas
+exfiltrer vers un domaine tiers.
+
+### Ce qui n'est pas fait
+
+Pas de rate limiting : il n'y a pas d'endpoint de mutation, et les lectures
+passent par le CDN Vercel ou directement par Supabase, qui applique ses propres
+quotas. À revoir le jour où une route d'écriture apparaît.
+
+**Pour un non-dev :** le site ne fait que lire des données publiques. Il n'y a
+pas de compte, donc rien à voler. Les clés présentes dans le code sont des clés
+publiques prévues pour ça, et la base n'autorise que la lecture.
+
+---
+
+## Gestion des erreurs
+
+### Le principe
+
+Une requête qui échoue ne doit **jamais** se traduire par une page vide ou une
+liste à zéro élément. Soit on affiche l'erreur, soit on la fait remonter.
+
+### Côté serveur : `unwrap()`
+
+```typescript
+// lib/queries/unwrap.ts
+export function unwrap<T>(operation: string, result: PostgrestResponse<T>): T {
+  if (result.error) {
+    throw new Error(`${operation} — échec de la requête : ${result.error.message}`);
+  }
+  return result.data;
+}
+```
+
+Les 20 appels Supabase dans `app/` passent par là. L'exception remonte jusqu'à
+`app/error.tsx`, qui affiche « Ma khdemtch — ça n'a pas marché » avec un bouton
+pour réessayer.
+
+### L'exception : `generateMetadata`
+
+`app/error.tsx` **ne couvre pas** `generateMetadata()`. Une exception levée là
+produit un HTTP 500 au corps vide — l'utilisateur voit une page blanche.
+
+| Fonction | Comportement | Usage |
+|----------|--------------|-------|
+| `getSahlaStats()` | lève | corps de page |
+| `getSahlaStatsForMetadata()` | renvoie `null`, log serveur | `generateMetadata` |
+
+Les metadata tombent alors sur des valeurs par défaut sans compteurs, et le
+corps de page lève à son tour — l'utilisateur obtient la vraie page d'erreur.
+
+### Côté client : `error` exposé par les hooks
+
+`useMotSearch` et les hooks de liste exposent un champ `error`. La page
+l'affiche via `components/ui/ErrorNotice.tsx` (`role="alert"`), au lieu de
+montrer « aucun résultat » alors que la requête a échoué.
+
+### Les frontières
+
+| Fichier | Rôle |
+|---------|------|
+| `app/error.tsx` | exception non rattrapée dans un segment |
+| `app/not-found.tsx` | `notFound()` ou URL inconnue — « Makanch — introuvable » |
+| `components/ui/ErrorNotice.tsx` | erreur partielle, en place dans la page |
+
+**Pour un non-dev :** si la base de données ne répond pas, le site le dit
+clairement en darija au lieu d'afficher une page vide qui ferait croire que le
+dictionnaire est vide.
+
+---
+
+## Vérifier en local sans Supabase
+
+Le build de production **interroge la base** (`generateStaticParams`,
+`sitemap.ts`, compteurs de la page d'accueil). Sans `.env.local` valide,
+`npm run build` échoue — c'est voulu, un build silencieusement vide serait pire.
+
+Pour tester le comportement sans accès à la vraie base, deux approches ont
+servi :
+
+### 1. Serveur REST bouchon
+
+Un petit serveur Node qui répond aux routes PostgREST utilisées
+(`/rest/v1/mots`, `/rest/v1/verbes`, `/rest/v1/rpc/search_mots`…) avec des
+fixtures JSON, puis :
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=fake npm run build
+```
+
+Utile pour vérifier qu'une erreur produit bien la page d'erreur : il suffit de
+faire répondre le bouchon en 500.
+
+### 2. PostgreSQL jetable
+
+Pour tester `search_mots()` elle-même (accents, jokers `%`, ordre de
+pertinence), un cluster PostgreSQL 16 local, la fonction chargée depuis
+`scripts/supabase-schema.sql`, quelques lignes de fixtures. C'est comme ça que
+le bug des jokers a été trouvé : `LIKE '%…%'` traitait `%` saisi par
+l'utilisateur comme un joker et renvoyait tout le lexique. D'où le passage à
+`strpos()`.
+
+### Piège : le serveur fantôme
+
+`npm start` qui échoue en `EADDRINUSE` laisse l'ancien build répondre sur le
+port. On teste alors la version précédente sans le savoir. Avant chaque
+relance :
+
+```bash
+pkill -f "next start"; pkill -f "next-server"
+```
 
 ---
 
@@ -585,6 +955,98 @@ export const dynamic = 'force-dynamic';
 ```
 
 Les pages `/dictionnaire/[slug]` utilisent `force-dynamic` pour garantir des données fraîches à chaque requête. Combiné avec `generateStaticParams()`, Next.js pré-rend les pages au build mais les revalide à chaque visite.
+
+### 8. `unwrap()` plutôt que `data ?? []`
+
+Supabase JS ne lève pas : il renvoie `{ data: null, error }`. Le réflexe
+`const mots = data ?? []` transforme donc une panne de base en « dictionnaire
+vide ». `unwrap(operation, result)` lève avec le nom de l'opération dans le
+message, et la page d'erreur prend le relais. Voir
+[Gestion des erreurs](#gestion-des-erreurs).
+
+### 9. RPC d'abord, `ilike` en repli — jamais `.or()`
+
+`useMotSearch` appelle `search_mots()` et, en cas d'échec (fonction non encore
+créée dans le dashboard), retombe sur **deux** requêtes `.ilike()` fusionnées
+par `Map<number, Mot>`. Le filtre `.or()` de PostgREST a été retiré : sa
+syntaxe est une chaîne (`"col.ilike.%x%,col2.ilike.%x%"`) où une virgule dans
+le terme saisi change le filtre. Deux requêtes coûtent un aller-retour de plus
+et ferment le problème.
+
+### 10. Les tokens Tailwind comme source de vérité unique
+
+`tailwind.config.ts` définit la palette ; `globals.css` en dérive ses variables
+via `theme()`. Aucun hex en dur dans le JSX. La conséquence utile : corriger un
+contraste insuffisant se fait en un endroit.
+
+### 11. Pas de librairie de composants
+
+Ni Radix, ni shadcn, ni Headless UI. Les quatre composants d'UI
+(`Badge`, `Breadcrumbs`, `ErrorNotice`, `SearchBar`) et le popover
+d'`InteractivePhrase` sont écrits à la main. Le coût : implémenter les patterns
+ARIA soi-même (`tablist`, `dialog`, gestion du focus). Le gain : aucune
+dépendance d'UI, aucun style à surcharger. Pour une surface de cette taille le
+calcul tient ; il ne tiendrait plus avec des menus, des combobox et des
+modales empilées.
+
+---
+
+## Dette technique connue
+
+Rien ici n'empêche l'app de tourner. C'est la liste de ce qu'un repreneur
+découvrirait et qu'il valait mieux écrire que laisser trouver.
+
+### Architecture
+
+| Point | Détail |
+|-------|--------|
+| Pas de couche services | Les Server Components appellent Supabase directement. `lib/queries/` ne contient que `stats.ts` et `unwrap.ts`. Une couche `services/` deviendrait utile le jour où une même requête sert à deux pages |
+| Pas de structure par feature | Organisation par type (`components/`, `hooks/`, `lib/`) et non par domaine (`features/dictionnaire/`…). Tenable à cette taille |
+| Pas de DTO | Les lignes de base sont passées telles quelles aux composants. Sans écriture ni champ sensible, l'impact est nul aujourd'hui |
+
+### Code mort
+
+Cinq hooks ne sont importés nulle part : `useMotBySlug`, `useConjugaison`,
+`useConjugaisons`, `useDialogues`, `useGrammaire`. Les pages correspondantes
+sont des Server Components qui requêtent directement. À supprimer, ou à garder
+si une version client de ces pages est prévue — mais alors le noter ici.
+
+### Composants
+
+| Point | Détail |
+|-------|--------|
+| Badge dédoublé | `components/ui/Badge.tsx` affiche la catégorie en couleur fixe (`olive` sur `bgAlt`) et **ignore** `getCategoryColor()`. `InteractivePhrase` refait son propre badge inline, lui, avec la couleur de catégorie. Résultat : le même mot n'a pas la même couleur de badge selon l'endroit |
+| `InteractivePhrase` | 201 lignes, au-dessus d'un budget raisonnable de ~150. Le calcul de position (`computePosition`) pourrait sortir dans un hook |
+
+### Données
+
+| Point | Détail |
+|-------|--------|
+| Catégories non normalisées | `verbe`/`verbes`, `education`/`éducation`, `sante`/`santé` cohabitent. La map de couleurs compense, mais les filtres affichent des doublons |
+| `idx_mots_search` inutilisé | Index GIN créé pour une recherche `to_tsvector` qui n'est plus celle utilisée. Il coûte de l'espace et du temps d'écriture pour rien |
+| Pas de cache client | Pas de TanStack Query ni de SWR : chaque navigation client refait ses requêtes. Perceptible seulement sur une connexion lente |
+
+### Tests
+
+Aucun test automatisé dans le dépôt : pas de Jest, pas de Vitest, pas de suite
+Playwright versionnée. Les vérifications ont été faites à la main
+(`tsc --noEmit`, `next build`, Playwright et axe-core lancés hors projet, un
+PostgreSQL jetable pour `search_mots`). C'est la dette la plus coûteuse de la
+liste : aucune régression n'est détectée automatiquement.
+
+### Accessibilité
+
+Aucun test avec un lecteur d'écran réel. axe-core est à 0 violation, ce qui
+couvre environ un tiers des critères WCAG.
+
+### Déploiement
+
+Deux actions ne peuvent être faites que depuis les dashboards :
+
+1. exécuter `search_mots()` dans l'éditeur SQL Supabase (sans ça, la recherche
+   tourne en permanence sur le repli `ilike`) ;
+2. renseigner `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   dans l'environnement **Preview** de Vercel, pas seulement Production.
 
 ---
 
