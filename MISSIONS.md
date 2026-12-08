@@ -21,7 +21,7 @@
 | Règles de grammaire | 41 |
 | Lignes de dialogues | 137 |
 | Catégories | 26 |
-| Déploiements en production | **aucun** — tous les déploiements Vercel sont des previews |
+| Déploiements en production | deux, de mars 2026, depuis `master` ; la production est restée figée 11 commits en arrière |
 | Domaine attaché | `sahla-dz.vercel.app` ; le code écrit `https://sahla.app` |
 | Pages HTML pré-rendues au build | **1** (l'accueil) |
 | Tests automatisés | aucun |
@@ -87,16 +87,27 @@ traitées, et par **trois** destinataires, pas un : Vercel, Supabase — que le
 navigateur appelle directement depuis les hooks client — et Google pour les
 polices. Un modèle copié sur internet serait faux dans les deux sens.
 
-### 4. Promouvoir un premier déploiement en production et tester le retour arrière
+### 4. Remettre la production à jour, et vérifier le retour arrière
 **Qui** : le propriétaire (action dashboard) + le dev. **Effort** : S.
 
-Aucun déploiement n'a jamais ciblé la production. Il n'existe donc aucune
-version vers laquelle revenir : la première mise en ligne se fera sans filet. Il
-n'y a pas non plus de `vercel.json` : toute la configuration vit dans l'UI et
-n'est pas reproductible.
+**Fait le 8 décembre** : `master` a été remis à niveau (11 commits) et Vercel a
+déployé en production.
 
-Critère : deux déploiements de production successifs existent, et un `rollback`
-a été exécuté pour de vrai puis re-promu.
+Correction d'une erreur d'une version antérieure de ce document, qui affirmait
+qu'aucun déploiement n'avait jamais ciblé la production : il y en avait deux,
+datant de mars 2026, également depuis `master`. La production existait donc,
+mais elle était restée 11 commits en arrière, et `e0eaadd` reste un candidat
+valable au retour arrière.
+
+Ce qui reste : il n'y a pas de `vercel.json`, donc toute la configuration vit
+dans l'UI et n'est pas reproductible. Et **les fonctions tournent en `iad1`
+(Washington) alors que la base Supabase est en `eu-west-3` (Paris)** : chaque
+requête de rendu traverse l'Atlantique deux fois, ce qui pèse directement sur
+le TTFB des sept routes en `force-dynamic`. À épingler sur une région
+européenne.
+
+Critère restant : un `rollback` a été exécuté pour de vrai puis re-promu, et la
+région des fonctions est choisie explicitement.
 
 ### 5. Traiter la base comme une dépendance de build
 **Qui** : le propriétaire (plan Supabase) + le dev. **Effort** : M.

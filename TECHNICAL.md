@@ -1077,13 +1077,13 @@ Deux actions ne peuvent être faites que depuis les dashboards :
 
 1. renseigner `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    dans l'environnement **Preview** de Vercel, pas seulement Production ;
-2. promouvoir un premier déploiement en **production** : à ce jour tous les
-   déploiements Vercel sont des previews, et le seul domaine attaché est
-   `sahla-dz.vercel.app` alors que le code écrit `https://sahla.app` en dur
-   dans `app/sitemap.ts`, `app/robots.ts`, `app/layout.tsx` et le JSON-LD.
+2. épingler les fonctions sur une région européenne : elles tournent en `iad1`
+   (Washington) alors que la base est en `eu-west-3` (Paris).
 
-`search_mots()` **est** déployée en base et répond (vérifié le 8 décembre) :
-cette action-là est faite.
+`search_mots()` **est** déployée en base et répond (vérifié le 8 décembre).
+Le domaine servi est devenu la source unique via `lib/site.ts`, et `master` a
+été remis à niveau puis déployé en production le 8 décembre : ces actions-là
+sont faites.
 
 ---
 
