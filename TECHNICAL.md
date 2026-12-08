@@ -269,7 +269,7 @@ Le projet utilise le pattern **Server Component pour le layout + Client Componen
 ```
 /dictionnaire/[slug]/page.tsx         ← Server Component
   ├── generateMetadata()              ← SEO (titre, description, schema.org)
-  ├── generateStaticParams()          ← inopérant : annulé par force-dynamic (voir ci-dessous)
+  ├── generateStaticParams()          ← 2 327 chemins, pré-rendus au build
   ├── fetchMotData()                  ← Requêtes Supabase (mot, prev/next, catégorie, conjugaison)
   └── <MotDetailClient />             ← Client Component (interactive)
         ├── useMotLookup()            ← Cache singleton en mémoire
@@ -281,24 +281,30 @@ Le projet utilise le pattern **Server Component pour le layout + Client Componen
 | Page | Rendu | Data fetching | Justification |
 |------|-------|---------------|---------------|
 | `/` (Home) | **Serveur + ISR** | `getSahlaStats()`, `revalidate = 3600` | Compteurs lus en base, rafraîchis chaque heure ; le mot du jour reste client |
-| `/dictionnaire` | **Client** (`'use client'`) | `useMots()`, `useMotSearch()` | Recherche live, pagination, filtres |
-| `/dictionnaire/[slug]` | **Dynamique** (`force-dynamic`) | Server fetch + client lookup | metadata serveur + interactivité |
+| `/dictionnaire` | **Serveur** (dynamique : lit `searchParams`) | `fetchMotsPage()`, `fetchCategories()` | Liste, filtres et pagination en liens réels dans le HTML ; seule la recherche instantanée est un îlot client |
+| `/dictionnaire/[slug]` | **SSG + ISR** (`revalidate = 86400`) | Server fetch + client lookup | metadata serveur + interactivité |
 | `/conjugaison` | **Serveur** + `force-dynamic` | Fetch direct Supabase | — |
 | `/conjugaison/[verbId]` | **Serveur** + `force-dynamic` | Fetch direct Supabase | — |
 | `/grammaire/[theme]` | **Serveur** + `force-dynamic` | Fetch direct Supabase | — |
 | `/dialogues/[theme]` | **Serveur** + `force-dynamic` | Server fetch + client lookup | metadata + mots interactifs |
 | `/guide-arabizi` | Statique | Aucun (données en dur) | Contenu fixe |
 
-> **Mesuré, pas supposé.** Un `next build` du 8 décembre 2026 ne produit que
-> **quatre fichiers HTML** dans `.next/server/app` : `index.html`,
-> `dictionnaire.html`, `guide-arabizi.html` et `_not-found.html`. Les 2 327
-> fiches de mots ne génèrent que des `.rsc` — **aucun HTML**. Attention au
-> tableau récapitulatif du build, qui est trompeur : il marque
-> `/dictionnaire/[slug]` d'un `●` (SSG) et liste ses 2 327 chemins, parce qu'il
-> affiche ce que renvoie `generateStaticParams()` sans tenir compte du
-> `force-dynamic` qui l'annule. C'est le contenu de `.next/server/app` qui dit
-> la vérité. Le build avertit par ailleurs : « Entire page /dictionnaire deopted
-> into client-side rendering ». Sept routes portent `force-dynamic`.
+> **Mesuré, pas supposé.** Un `next build` du 8 décembre 2026 écrit **2 332
+> fichiers HTML** dans `.next/server/app`, dont **2 327 fiches de mots**. Le
+> build n'émet plus l'avertissement « Entire page /dictionnaire deopted into
+> client-side rendering ».
+>
+> Ce n'était pas le cas avant le 8 décembre 2026 : `/dictionnaire/[slug]`
+> portait `force-dynamic`, qui **annule** `generateStaticParams()`, et le build
+> ne produisait que quatre fichiers HTML — les fiches n'existaient qu'en `.rsc`.
+> Le tableau récapitulatif du build était trompeur sur ce point : il marquait
+> déjà la route d'un `●` (SSG) et listait ses 2 327 chemins, parce qu'il affiche
+> ce que renvoie `generateStaticParams()` sans tenir compte du `force-dynamic`.
+> C'est le contenu de `.next/server/app` qui dit la vérité, pas ce tableau.
+>
+> Quatre routes portent encore `force-dynamic` : `/conjugaison`, `/grammaire`,
+> `/dialogues` et leurs pages d'index. Leurs sous-pages `[verbId]`, `[theme]`
+> sont, elles, pré-rendues.
 
 ### Metadata : `generateMetadata` et son piège
 
@@ -962,26 +968,34 @@ export const PRONOM_LABELS: Record<Pronom, string> = {
 
 Chaque pronom est affiché en arabe + arabizi + français. Le `7` dans `7na` (nous) est cohérent avec le système arabizi.
 
-### 7. `force-dynamic` — une décision à revoir
+### 7. `force-dynamic` sur les fiches — corrigé le 8 décembre 2026
 
 ```typescript
+// avant
 export const dynamic = 'force-dynamic';
+// après
+export const revalidate = 86400;
+export const dynamicParams = true;
 ```
 
-Posé sur sept routes pour garantir des données fraîches. **Mais `force-dynamic`
-et `generateStaticParams()` sont incompatibles** : le second devient du code
-mort, et aucune fiche n'est pré-rendue (vérifié dans la sortie de build, voir
-[Routing & rendu](#routing--rendu)).
+`force-dynamic` était posé sur sept routes pour garantir des données fraîches.
+**Mais `force-dynamic` et `generateStaticParams()` sont incompatibles** : le
+second devenait du code mort, et aucune fiche n'était pré-rendue.
 
 Une version antérieure de ce document affirmait que Next « pré-rend les pages au
 build mais les revalide à chaque visite ». C'était faux.
 
-Coût réel par affichage d'une fiche : les 4 comptages de
+Coût réel, à l'époque, par affichage d'une fiche : les 4 comptages de
 `getSahlaStats()` pour les metadata du layout, plus le mot, le précédent, le
 suivant, la catégorie, et deux requêtes de plus si le mot est un verbe. Soit
 **une dizaine d'allers-retours Supabase et une invocation serverless par vue**,
-sans cache, pour un contenu qui change une fois par import. À remplacer par
-`revalidate`.
+sans cache, pour un contenu qui change une fois par import. Un passage complet
+de Googlebot représentait ~23 000 requêtes à la base.
+
+Les fiches sont désormais pré-rendues et revalidées une fois par jour ;
+`dynamicParams` laisse servir un mot ajouté après le build. Les quatre routes
+d'index (`/conjugaison`, `/grammaire`, `/dialogues`) portent encore
+`force-dynamic` : même raisonnement à leur appliquer.
 
 ### 8. `unwrap()` plutôt que `data ?? []`
 

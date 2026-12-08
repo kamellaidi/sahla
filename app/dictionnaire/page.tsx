@@ -1,179 +1,220 @@
-'use client';
-
-import { useState, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { useMots } from '@/hooks/useMots';
-import { useMotSearch } from '@/hooks/useMotSearch';
-import { useCategories } from '@/hooks/useCategories';
-import MotCard from '@/components/sahla/MotCard';
-import SearchBar from '@/components/ui/SearchBar';
-import ErrorNotice from '@/components/ui/ErrorNotice';
-import { parseCategorie, parseSearchQuery } from '@/lib/validation';
+import type { Metadata } from 'next';
+import Link from 'next/link';
 import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
+import MotCard from '@/components/sahla/MotCard';
+import { fetchCategories, fetchMotsPage, MOTS_PAR_PAGE } from '@/lib/queries/mots';
+import { parseCategorie, parseSearchQuery } from '@/lib/validation';
+import { absoluteUrl } from '@/lib/site';
+import DictionnaireSearch from './DictionnaireSearch';
 
-const PAGE_SIZE = 24;
+/**
+ * Page dictionnaire — rendue par le serveur.
+ *
+ * Avant, toute la page était `'use client'`. Deux conséquences mesurées :
+ * elle ne pouvait pas exporter de `metadata` (elle héritait donc du titre de
+ * l'accueil), et son HTML ne contenait **aucun lien** vers les 2 327 fiches.
+ * La seule porte d'entrée vers le contenu du site était le sitemap.
+ *
+ * Désormais la liste, les filtres et la pagination sont des liens réels dans
+ * le HTML. Seule la recherche instantanée reste cliente, dans un îlot.
+ */
 
-export default function DictionnairePage() {
-  const searchParams = useSearchParams();
-  const initialQ = parseSearchQuery(searchParams.get('q'));
-  const initialCategorie = parseCategorie(searchParams.get('categorie'));
+interface SearchParams {
+  page?: string;
+  categorie?: string;
+  q?: string;
+}
 
-  const [page, setPage] = useState(1);
-  const [categorieActive, setCategorieActive] = useState<string>(initialCategorie);
+/** Numéro de page lu dans l'URL : un entier ≥ 1, sinon la première page. */
+function parsePage(raw: string | undefined): number {
+  const n = Number.parseInt(raw ?? '1', 10);
+  return Number.isFinite(n) && n >= 1 ? n : 1;
+}
 
-  const { categories } = useCategories();
-  const {
-    query,
-    setQuery,
-    results: searchResults,
-    loading: searchLoading,
-    error: searchError,
-  } = useMotSearch(initialQ);
-  const { mots, total, loading: motLoading, error: motError } = useMots({
-    categorie: categorieActive || undefined,
-    page,
-    pageSize: PAGE_SIZE,
-  });
+/** Construit une URL de la page courante en ne gardant que ce qui est utile. */
+function buildHref({ categorie, page }: { categorie?: string; page?: number }): string {
+  const params = new URLSearchParams();
+  if (categorie) params.set('categorie', categorie);
+  if (page && page > 1) params.set('page', String(page));
+  const qs = params.toString();
+  return qs ? `/dictionnaire?${qs}` : '/dictionnaire';
+}
 
-  const isSearching = query.trim().length > 0;
-  const displayed = isSearching ? searchResults : mots;
-  const loading = isSearching ? searchLoading : motLoading;
-  const displayError = isSearching ? searchError : motError;
-  const totalPages = Math.ceil(total / PAGE_SIZE);
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}): Promise<Metadata> {
+  const categorie = parseCategorie(searchParams.categorie);
+  const page = parsePage(searchParams.page);
+  const isSearch = parseSearchQuery(searchParams.q).length > 0;
 
-  // Reset page when changing filter
-  useEffect(() => { setPage(1); }, [categorieActive]);
+  const title = categorie
+    ? `Dictionnaire — ${categorie}${page > 1 ? ` (page ${page})` : ''}`
+    : `Dictionnaire darija algérienne en arabizi${page > 1 ? ` (page ${page})` : ''}`;
 
-  // Une catégorie venue de l'URL qui n'existe pas en base est écartée, pour ne
-  // pas afficher un filtre actif qui ne correspond à rien.
-  useEffect(() => {
-    if (!categorieActive || categories.length === 0) return;
-    if (!categories.includes(categorieActive)) setCategorieActive('');
-  }, [categories, categorieActive]);
+  return {
+    title,
+    description: categorie
+      ? `Les mots de darija algérienne de la catégorie « ${categorie} », écrits en arabizi, avec leur traduction française et un exemple.`
+      : "Tous les mots de darija algérienne du dictionnaire Sahla, écrits en arabizi, avec leur traduction française et un exemple d'usage.",
+    // Une page de résultats de recherche n'a pas à être indexée : son contenu
+    // dépend d'un terme saisi, et Google déconseille d'indexer ces URL.
+    // Les pages de catégorie et les pages 2, 3… le sont, elles : c'est par
+    // elles qu'on atteint les fiches.
+    robots: isSearch ? { index: false, follow: true } : undefined,
+    alternates: { canonical: absoluteUrl(buildHref({ categorie, page })) },
+  };
+}
+
+export default async function DictionnairePage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const demande = parseCategorie(searchParams.categorie);
+  const page = parsePage(searchParams.page);
+  const initialQuery = parseSearchQuery(searchParams.q);
+
+  const categories = await fetchCategories();
+  // Une catégorie venue de l'URL qui n'existe pas en base est ignorée, plutôt
+  // que d'afficher une liste vide sous un filtre actif qui ne veut rien dire.
+  const categorie = categories.includes(demande) ? demande : '';
+
+  const { mots, total } = await fetchMotsPage({ categorie: categorie || undefined, page });
+  const totalPages = Math.max(1, Math.ceil(total / MOTS_PAR_PAGE));
 
   return (
     <div className="max-container padding-container py-8">
-      {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <BookOpen className="text-sahla-primary" size={28} />
+          <BookOpen className="text-sahla-primary" size={28} aria-hidden="true" />
           <h1 className="font-display text-3xl font-black text-sahla-dark">Dictionnaire</h1>
         </div>
         <p className="text-sahla-textSecondary">
-          {total.toLocaleString('fr')} mots en arabizi algérien avec traductions et exemples
+          {total.toLocaleString('fr')} mot{total > 1 ? 's' : ''} en arabizi algérien
+          {categorie ? ` dans la catégorie « ${categorie} »` : ''}, avec traductions et exemples
         </p>
       </div>
 
-      {/* Search */}
-      <div className="mb-6">
-        <SearchBar
-          placeholder="Cherche un mot en dardja ou en français..."
-          defaultValue={initialQ}
-          onSearch={setQuery}
-        />
-        {isSearching && (
-          <p className="text-sm text-sahla-textSecondary mt-2" role="status" aria-live="polite">
-            {searchLoading
-              ? 'Recherche...'
-              : `${searchResults.length} résultat${searchResults.length !== 1 ? 's' : ''} pour « ${query} »`}
-          </p>
-        )}
-      </div>
+      <DictionnaireSearch initialQuery={initialQuery}>
+        <>
+          {/* Filtres : de vrais liens, donc des chemins que Google peut suivre
+              et que le visiteur peut mettre en favori ou partager. */}
+          <nav className="flex flex-wrap gap-2 mb-6" aria-label="Filtrer par catégorie">
+            <CategorieLien href={buildHref({})} actif={categorie === ''} libelle="Tous" />
+            {categories.map((cat) => (
+              <CategorieLien
+                key={cat}
+                href={buildHref({ categorie: cat })}
+                actif={categorie === cat}
+                libelle={cat}
+              />
+            ))}
+          </nav>
 
-      {/* Filtres catégories */}
-      {!isSearching && (
-        <div className="flex flex-wrap gap-2 mb-6" role="group" aria-label="Filtrer par catégorie">
-          <button
-            type="button"
-            aria-pressed={categorieActive === ''}
-            onClick={() => setCategorieActive('')}
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary focus-visible:ring-offset-2 ${
-              categorieActive === ''
-                ? 'bg-sahla-dark text-white'
-                : 'bg-sahla-bgAlt text-sahla-textSecondary hover:bg-sahla-bgAlt/80'
-            }`}
-          >
-            Tous
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              aria-pressed={categorieActive === cat}
-              onClick={() => setCategorieActive(cat)}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary focus-visible:ring-offset-2 ${
-                categorieActive === cat
-                  ? 'bg-sahla-dark text-white'
-                  : 'bg-sahla-bgAlt text-sahla-textSecondary hover:bg-sahla-bgAlt/80'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Grid */}
-      {displayError ? (
-        <ErrorNotice
-          message={
-            isSearching
-              ? "La recherche n'a pas abouti. Réessaie dans un instant."
-              : "Le dictionnaire n'a pas pu être chargé. Réessaie dans un instant."
-          }
-          detail={displayError}
-        />
-      ) : loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-xl border border-sahla-bgAlt p-4 animate-pulse">
-              <div className="h-5 bg-sahla-bgAlt rounded w-24 mb-2" />
-              <div className="h-4 bg-sahla-bgAlt rounded w-40" />
+          {mots.length === 0 ? (
+            <div className="text-center py-16 text-sahla-textSecondary">
+              <BookOpen size={40} className="mx-auto mb-3 opacity-30" aria-hidden="true" />
+              <p className="text-lg font-medium">Aucun mot sur cette page</p>
+              <p className="text-sm mt-1">
+                <Link href={buildHref({ categorie })} className="text-sahla-primaryDark underline">
+                  Revenir à la première page
+                </Link>
+              </p>
             </div>
-          ))}
-        </div>
-      ) : displayed.length === 0 ? (
-        <div className="text-center py-16 text-sahla-textSecondary">
-          <BookOpen size={40} className="mx-auto mb-3 opacity-30" />
-          <p className="text-lg font-medium">Aucun mot trouvé</p>
-          {isSearching && (
-            <p className="text-sm mt-1">Essaie avec un autre terme ou vérifie l&apos;orthographe arabizi.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+              {mots.map((mot) => (
+                <MotCard key={mot.id} mot={mot} />
+              ))}
+            </div>
           )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-          {displayed.map((mot) => (
-            <MotCard key={mot.id} mot={mot} />
-          ))}
-        </div>
-      )}
 
-      {/* Pagination */}
-      {!isSearching && totalPages > 1 && (
-        <nav className="mt-10 flex items-center justify-center gap-3" aria-label="Pagination du dictionnaire">
-          <button
-            type="button"
-            disabled={page === 1}
-            onClick={() => setPage((p) => p - 1)}
-            aria-label="Page précédente"
-            className="rounded-lg border border-sahla-bgAlt p-2 transition-colors hover:bg-sahla-bgAlt focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary disabled:opacity-40"
-          >
-            <ChevronLeft size={18} aria-hidden="true" />
-          </button>
-          <span className="text-sm text-sahla-textSecondary" role="status" aria-live="polite">
-            Page {page} sur {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page === totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            aria-label="Page suivante"
-            className="rounded-lg border border-sahla-bgAlt p-2 transition-colors hover:bg-sahla-bgAlt focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary disabled:opacity-40"
-          >
-            <ChevronRight size={18} aria-hidden="true" />
-          </button>
-        </nav>
-      )}
+          {totalPages > 1 && (
+            <nav
+              className="mt-10 flex items-center justify-center gap-3"
+              aria-label="Pagination du dictionnaire"
+            >
+              <PageLien
+                href={buildHref({ categorie, page: page - 1 })}
+                disponible={page > 1}
+                libelle="Page précédente"
+              >
+                <ChevronLeft size={18} aria-hidden="true" />
+              </PageLien>
+              <span className="text-sm text-sahla-textSecondary">
+                Page {page} sur {totalPages}
+              </span>
+              <PageLien
+                href={buildHref({ categorie, page: page + 1 })}
+                disponible={page < totalPages}
+                libelle="Page suivante"
+              >
+                <ChevronRight size={18} aria-hidden="true" />
+              </PageLien>
+            </nav>
+          )}
+        </>
+      </DictionnaireSearch>
     </div>
+  );
+}
+
+function CategorieLien({
+  href,
+  actif,
+  libelle,
+}: {
+  href: string;
+  actif: boolean;
+  libelle: string;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={actif ? 'page' : undefined}
+      className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary focus-visible:ring-offset-2 ${
+        actif
+          ? 'bg-sahla-dark text-white'
+          : 'bg-sahla-bgAlt text-sahla-textSecondary hover:bg-sahla-bgAlt/80'
+      }`}
+    >
+      {libelle}
+    </Link>
+  );
+}
+
+/**
+ * Flèche de pagination. En bout de liste, on rend un `<span>` inerte plutôt
+ * qu'un lien désactivé : un lien qui ne mène nulle part se prend quand même
+ * au clavier et s'annonce comme un lien.
+ */
+function PageLien({
+  href,
+  disponible,
+  libelle,
+  children,
+}: {
+  href: string;
+  disponible: boolean;
+  libelle: string;
+  children: React.ReactNode;
+}) {
+  const classes =
+    'rounded-lg border border-sahla-bgAlt p-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary';
+
+  if (!disponible) {
+    return (
+      <span className={`${classes} opacity-40`} aria-hidden="true">
+        {children}
+      </span>
+    );
+  }
+
+  return (
+    <Link href={href} aria-label={libelle} className={`${classes} hover:bg-sahla-bgAlt`}>
+      {children}
+    </Link>
   );
 }

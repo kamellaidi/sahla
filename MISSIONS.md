@@ -220,14 +220,31 @@ Deux faits mesurés sur le build du jour :
 Scinder en page serveur (liste, pagination en vraies URL, liens dans le HTML)
 plus un îlot client pour la seule recherche.
 
+**Fait le 8 décembre.** `/dictionnaire` est un Server Component ; la liste, les
+26 filtres de catégorie et la pagination sont des `<Link>` dans le HTML. Seule
+la recherche instantanée reste cliente, dans `DictionnaireSearch`. Les fiches
+sont passées de `force-dynamic` à `revalidate = 86400` + `dynamicParams`.
+Mesuré sur le build : **2 332 fichiers HTML** contre 4 auparavant, dont les
+2 327 fiches ; `/dictionnaire` sert 24 liens de fiches et 26 liens de catégorie
+là où il en servait 0 ; l'avertissement « deopted into client-side rendering »
+a disparu ; la page a enfin son propre titre. Un bug trouvé en chemin : la
+barre de filtres n'affichait que **10 catégories sur 26**, le `select` des
+catégories butant lui aussi sur le plafond PostgREST de 1 000 lignes.
+
 ### 11. Déclarer les canonicals
 **Qui** : le dev. **Effort** : S.
 
-Aucune page ne déclare d'URL canonique (`grep` sur `canonical|alternates` :
+Aucune page ne déclarait d'URL canonique (`grep` sur `canonical|alternates` :
 zéro). Or chacune des 2 327 fiches génère des liens
 `/dictionnaire?categorie=…` depuis le fil d'Ariane et la sidebar, et
-`robots.ts` autorise tout. On fabrique des dizaines d'URL paramétrées servant
+`robots.ts` autorise tout. On fabriquait des dizaines d'URL paramétrées servant
 le même HTML et le même titre, sans rien pour les regrouper.
+
+**Partiellement fait le 8 décembre** : les fiches, `/dictionnaire` et ses URL
+paramétrées déclarent leur canonique, et `?q=` passe en `noindex, follow` —
+une page de résultats de recherche n'a pas à être indexée. Restent les pages
+légales (déjà canoniques), l'accueil, `/conjugaison`, `/grammaire`,
+`/dialogues` et leurs sous-pages.
 
 ### 12. Corriger les trois défauts de données vérifiés
 **Qui** : le dev. **Effort** : S chacun.

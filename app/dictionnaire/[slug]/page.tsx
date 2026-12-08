@@ -10,8 +10,22 @@ import Badge from '@/components/ui/Badge';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import MotDetailClient from './MotDetailClient';
 
-export const dynamic = 'force-dynamic';
 import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+
+/**
+ * Les fiches sont pré-rendues au build et revalidées une fois par jour.
+ *
+ * Elles portaient `force-dynamic`, qui **annule** `generateStaticParams()` :
+ * les 2 327 chemins étaient bien calculés, puis jetés. Chaque consultation
+ * coûtait donc une invocation serveur et une dizaine d'allers-retours vers
+ * Supabase, pour un contenu qui ne change qu'à l'import. Un passage complet de
+ * Googlebot, c'était ~23 000 requêtes à la base.
+ *
+ * `dynamicParams` laisse servir un mot ajouté après le build : il est rendu à
+ * la demande la première fois, puis mis en cache comme les autres.
+ */
+export const revalidate = 86400;
+export const dynamicParams = true;
 
 interface Props {
   params: { slug: string };
@@ -35,6 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
+    alternates: { canonical: absoluteUrl(`/dictionnaire/${params.slug}`) },
     openGraph: { title, description },
     other: {
       'script:ld+json': JSON.stringify({
