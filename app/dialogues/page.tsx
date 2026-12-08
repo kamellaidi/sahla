@@ -54,10 +54,10 @@ export default async function DialoguesPage() {
   return (
     <div className="max-container padding-container py-8">
       <div className="flex items-center gap-3 mb-2">
-        <MessageCircle className="text-[#C17817]" size={28} />
-        <h1 className="font-display text-3xl font-black text-[#1A1A2E]">Dialogues</h1>
+        <MessageCircle className="text-sahla-primary" size={28} />
+        <h1 className="font-display text-3xl font-black text-sahla-dark">Dialogues</h1>
       </div>
-      <p className="text-[#6B6B7B] mb-8">
+      <p className="text-sahla-textSecondary mb-8">
         137 phrases authentiques par thème pour parler en dardja dès aujourd&apos;hui
       </p>
 
@@ -68,15 +68,15 @@ export default async function DialoguesPage() {
             <Link
               key={theme.theme_slug}
               href={`/dialogues/${theme.theme_slug}`}
-              className="bg-white rounded-2xl border border-[#F5EDE3] border-l-4 border-l-transparent hover:border-l-[#C17817] transition-all p-6 group"
+              className="bg-white rounded-2xl border border-sahla-bgAlt border-l-4 border-l-transparent hover:border-l-sahla-primary transition-all p-6 group"
             >
-              <div className="w-10 h-10 bg-[#F5EDE3] rounded-xl flex items-center justify-center mb-3">
-                <Icon size={20} className="text-[#C17817]" />
+              <div className="w-10 h-10 bg-sahla-bgAlt rounded-xl flex items-center justify-center mb-3">
+                <Icon size={20} className="text-sahla-primary" />
               </div>
-              <h2 className="font-display font-bold text-[#1A1A2E] group-hover:text-[#C17817] transition-colors mb-1">
+              <h2 className="font-display font-bold text-sahla-dark group-hover:text-sahla-primary transition-colors mb-1">
                 {theme.theme}
               </h2>
-              <p className="text-[#6B6B7B] text-sm">
+              <p className="text-sahla-textSecondary text-sm">
                 {theme.count} phrase{theme.count > 1 ? 's' : ''}
               </p>
             </Link>

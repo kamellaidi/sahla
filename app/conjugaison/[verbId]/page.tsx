@@ -32,9 +32,9 @@ export async function generateStaticParams() {
 }
 
 const TEMPS_CONFIG = {
-  Passé: { bg: 'bg-[#E8F0E5]', header: 'bg-[#2D6A4F] text-white', border: 'border-[#2D6A4F]/20' },
-  Présent: { bg: 'bg-[#E5EEF5]', header: 'bg-[#4A90B8] text-white', border: 'border-[#4A90B8]/20' },
-  Impératif: { bg: 'bg-[#F5EDE3]', header: 'bg-[#C17817] text-white', border: 'border-[#C17817]/20' },
+  Passé: { bg: 'bg-conj-passe', header: 'bg-sahla-olive text-white', border: 'border-sahla-olive/20' },
+  Présent: { bg: 'bg-conj-present', header: 'bg-sahla-blue text-white', border: 'border-sahla-blue/20' },
+  Impératif: { bg: 'bg-sahla-bgAlt', header: 'bg-sahla-primary text-white', border: 'border-sahla-primary/20' },
 } as const;
 
 type Temps = keyof typeof TEMPS_CONFIG;
@@ -67,9 +67,9 @@ export default async function ConjugaisonVerbePage({ params }: Props) {
       />
 
       <div className="mb-8">
-        <h1 className="font-display font-arabizi text-4xl font-black text-[#1A1A2E] mb-1">{verbe.verbe_arabizi}</h1>
-        <p className="text-xl text-[#6B6B7B]">{verbe.sens_fr}</p>
-        <p className="text-[#6B6B7B]/50 text-sm mt-1 font-mono">{verbe.verb_id}</p>
+        <h1 className="font-display font-arabizi text-4xl font-black text-sahla-dark mb-1">{verbe.verbe_arabizi}</h1>
+        <p className="text-xl text-sahla-textSecondary">{verbe.sens_fr}</p>
+        <p className="text-sahla-textSecondary/50 text-sm mt-1 font-mono">{verbe.verb_id}</p>
       </div>
 
       {/* Tableaux de conjugaison */}
@@ -89,10 +89,10 @@ export default async function ConjugaisonVerbePage({ params }: Props) {
                 <tbody>
                   {PRONOMS.map((pronom) => (
                     <tr key={pronom} className="border-b border-white/60 last:border-0">
-                      <td className="px-4 py-2.5 text-[#6B6B7B] text-xs font-medium">
+                      <td className="px-4 py-2.5 text-sahla-textSecondary text-xs font-medium">
                         {PRONOM_LABELS[pronom]}
                       </td>
-                      <td className="px-4 py-2.5 font-bold text-[#1A1A2E] text-right font-arabizi">
+                      <td className="px-4 py-2.5 font-bold text-sahla-dark text-right font-arabizi">
                         {conj?.[pronom] ?? '—'}
                       </td>
                     </tr>
@@ -106,17 +106,17 @@ export default async function ConjugaisonVerbePage({ params }: Props) {
 
       {/* Mots du dictionnaire liés à ce verbe */}
       {motLies && motLies.length > 0 && (
-        <div className="bg-white rounded-2xl border border-[#F5EDE3] p-6">
-          <h2 className="font-display font-bold text-[#1A1A2E] mb-4">Dans le dictionnaire</h2>
+        <div className="bg-white rounded-2xl border border-sahla-bgAlt p-6">
+          <h2 className="font-display font-bold text-sahla-dark mb-4">Dans le dictionnaire</h2>
           <div className="flex flex-wrap gap-2">
             {motLies.map((m) => (
               <Link
                 key={m.id}
                 href={`/dictionnaire/${m.slug}`}
-                className="inline-flex items-center gap-2 bg-[#FBF7F0] hover:bg-[#F5EDE3] border border-[#F5EDE3] rounded-lg px-3 py-2 text-sm transition-colors"
+                className="inline-flex items-center gap-2 bg-sahla-bg hover:bg-sahla-bgAlt border border-sahla-bgAlt rounded-lg px-3 py-2 text-sm transition-colors"
               >
-                <span className="font-arabizi font-semibold text-[#1A1A2E]">{m.mot_arabizi}</span>
-                <span className="text-[#6B6B7B] text-xs">— {m.traduction_fr}</span>
+                <span className="font-arabizi font-semibold text-sahla-dark">{m.mot_arabizi}</span>
+                <span className="text-sahla-textSecondary text-xs">— {m.traduction_fr}</span>
               </Link>
             ))}
           </div>
@@ -126,7 +126,7 @@ export default async function ConjugaisonVerbePage({ params }: Props) {
       <div className="mt-8">
         <Link
           href="/conjugaison"
-          className="inline-flex items-center gap-1 text-sm text-[#6B6B7B] hover:text-[#C17817] transition-colors"
+          className="inline-flex items-center gap-1 text-sm text-sahla-textSecondary hover:text-sahla-primary transition-colors"
         >
           <ChevronLeft size={16} />
           Retour à tous les verbes

@@ -20,18 +20,18 @@ export default function MotDetailClient({ mot, conjugaisons, verbe }: MotDetailC
     <>
       {/* Phrase d'exemple */}
       {mot.exemple_arabizi && (
-        <div className="bg-white rounded-2xl border border-[#F5EDE3] p-6 mb-6">
-          <h2 className="text-sm font-semibold text-[#6B6B7B] uppercase tracking-wide mb-3">
+        <div className="bg-white rounded-2xl border border-sahla-bgAlt p-6 mb-6">
+          <h2 className="text-sm font-semibold text-sahla-textSecondary uppercase tracking-wide mb-3">
             Exemple d&apos;utilisation
           </h2>
-          <p className="font-arabizi text-lg font-medium text-[#1A1A2E] leading-relaxed">
+          <p className="font-arabizi text-lg font-medium text-sahla-dark leading-relaxed">
             <InteractivePhrase phrase={mot.exemple_arabizi} lookupMot={lookupMot} />
           </p>
           {mot.exemple_fr && (
-            <p className="text-[#6B6B7B] text-sm italic mt-2">{mot.exemple_fr}</p>
+            <p className="text-sahla-textSecondary text-sm italic mt-2">{mot.exemple_fr}</p>
           )}
-          <p className="text-[#6B6B7B]/60 text-xs mt-3 flex items-center gap-1">
-            <Info size={11} className="text-[#C17817]" />
+          <p className="text-sahla-textSecondary/60 text-xs mt-3 flex items-center gap-1">
+            <Info size={11} className="text-sahla-primary" />
             Clique sur les mots soulignés pour voir leur définition
           </p>
         </div>
@@ -39,19 +39,19 @@ export default function MotDetailClient({ mot, conjugaisons, verbe }: MotDetailC
 
       {/* Conjugaison (conditionnelle) */}
       {mot.verb_id && conjugaisons.length > 0 && (
-        <div className="bg-white rounded-2xl border border-[#F5EDE3] p-6">
+        <div className="bg-white rounded-2xl border border-sahla-bgAlt p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display font-bold text-[#1A1A2E]">
+            <h2 className="font-display font-bold text-sahla-dark">
               Conjugaison
               {verbe && (
-                <span className="text-[#6B6B7B] font-normal ml-2 text-sm">
+                <span className="text-sahla-textSecondary font-normal ml-2 text-sm">
                   — {verbe.sens_fr}
                 </span>
               )}
             </h2>
             <Link
               href={`/conjugaison/${mot.verb_id}`}
-              className="text-xs text-[#C17817] font-medium hover:underline"
+              className="text-xs text-sahla-primary font-medium hover:underline"
             >
               Tableau complet →
             </Link>

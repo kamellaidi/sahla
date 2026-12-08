@@ -13,10 +13,10 @@ export default function MotDuJour() {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl border border-[#F5EDE3] p-6 animate-pulse">
-        <div className="h-4 bg-[#F5EDE3] rounded w-24 mb-4" />
-        <div className="h-8 bg-[#F5EDE3] rounded w-32 mb-2" />
-        <div className="h-4 bg-[#F5EDE3] rounded w-48" />
+      <div className="bg-white rounded-2xl border border-sahla-bgAlt p-6 animate-pulse">
+        <div className="h-4 bg-sahla-bgAlt rounded w-24 mb-4" />
+        <div className="h-8 bg-sahla-bgAlt rounded w-32 mb-2" />
+        <div className="h-4 bg-sahla-bgAlt rounded w-48" />
       </div>
     );
   }
@@ -24,8 +24,8 @@ export default function MotDuJour() {
   if (!mot) return null;
 
   return (
-    <div className="bg-[#1A1A2E] text-white rounded-2xl p-6">
-      <div className="flex items-center gap-2 text-[#C17817] text-sm font-medium mb-4">
+    <div className="bg-sahla-dark text-white rounded-2xl p-6">
+      <div className="flex items-center gap-2 text-sahla-primary text-sm font-medium mb-4">
         <Sparkles size={16} />
         <span className="font-arabizi">Mot du jour</span>
       </div>
@@ -53,7 +53,7 @@ export default function MotDuJour() {
 
       <Link
         href={`/dictionnaire/${mot.slug}`}
-        className="inline-flex items-center gap-1 text-[#C17817] font-semibold text-sm hover:gap-2 transition-all"
+        className="inline-flex items-center gap-1 text-sahla-primary font-semibold text-sm hover:gap-2 transition-all"
       >
         Voir ce mot →
       </Link>

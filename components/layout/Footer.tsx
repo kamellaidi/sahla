@@ -21,13 +21,13 @@ const SECTIONS = [
 
 export default function Footer() {
   return (
-    <footer className="bg-[#1A1A2E] text-white mt-20">
+    <footer className="bg-sahla-dark text-white mt-20">
       <div className="max-container padding-container py-12">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
           {/* Branding */}
           <div className="col-span-2 md:col-span-2">
             <div className="font-display text-2xl font-black mb-3">
-              sahla<span className="text-[#C17817]">.dz</span>
+              sahla<span className="text-sahla-primary">.dz</span>
             </div>
             <p className="text-white/60 text-sm leading-relaxed max-w-xs">
               La dardja, c&apos;est sahla. Apprends l&apos;arabe algérien comme on le parle vraiment.
@@ -43,7 +43,7 @@ export default function Footer() {
                 href="https://instagram.com/sahladz"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#C17817] hover:text-white text-sm transition-colors font-medium"
+                className="text-sahla-primary hover:text-white text-sm transition-colors font-medium"
               >
                 @sahladz
               </a>
@@ -75,7 +75,7 @@ export default function Footer() {
         <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-white/40">
           <span>© {new Date().getFullYear()} Sahla. Tous droits réservés.</span>
           <span className="inline-flex items-center gap-1.5">
-            Fait avec <Heart size={12} className="text-[#C17817] fill-[#C17817]" /> pour la diaspora algérienne
+            Fait avec <Heart size={12} className="text-sahla-primary fill-sahla-primary" /> pour la diaspora algérienne
           </span>
         </div>
       </div>

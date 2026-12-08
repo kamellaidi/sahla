@@ -17,13 +17,13 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 bg-[#FBF7F0] border-b border-[#F5EDE3]">
+    <header className="sticky top-0 z-50 bg-sahla-bg border-b border-sahla-bgAlt">
       <div className="max-container padding-container">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 select-none">
-            <span className="font-display text-2xl font-black text-[#1A1A2E]">
-              sahla<span className="text-[#C17817]">.dz</span>
+            <span className="font-display text-2xl font-black text-sahla-dark">
+              sahla<span className="text-sahla-primary">.dz</span>
             </span>
           </Link>
 
@@ -33,7 +33,7 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-sm font-medium text-[#6B6B7B] hover:text-[#C17817] transition-colors"
+                className="text-sm font-medium text-sahla-textSecondary hover:text-sahla-primary transition-colors"
               >
                 {link.label}
               </Link>
@@ -47,7 +47,7 @@ export default function Navbar() {
 
           {/* Mobile hamburger */}
           <button
-            className="lg:hidden p-2 rounded-md text-[#6B6B7B] hover:bg-[#F5EDE3]"
+            className="lg:hidden p-2 rounded-md text-sahla-textSecondary hover:bg-sahla-bgAlt"
             onClick={() => setOpen(!open)}
             aria-label="Menu"
           >
@@ -57,7 +57,7 @@ export default function Navbar() {
 
         {/* Mobile menu */}
         {open && (
-          <div className="lg:hidden pb-4 pt-2 border-t border-[#F5EDE3]">
+          <div className="lg:hidden pb-4 pt-2 border-t border-sahla-bgAlt">
             <div className="mb-3">
               <SearchBar placeholder="Cherche un mot..." />
             </div>
@@ -67,7 +67,7 @@ export default function Navbar() {
                   key={link.href}
                   href={link.href}
                   onClick={() => setOpen(false)}
-                  className="px-3 py-2 rounded-md text-sm font-medium text-[#1A1A2E] hover:bg-[#F5EDE3] hover:text-[#C17817] transition-colors"
+                  className="px-3 py-2 rounded-md text-sm font-medium text-sahla-dark hover:bg-sahla-bgAlt hover:text-sahla-primary transition-colors"
                 >
                   {link.label}
                 </Link>

@@ -24,9 +24,9 @@ export default function StatsBar({
     <div className={`flex flex-wrap justify-center gap-6 sm:gap-10 ${className}`}>
       {stats.map((stat) => (
         <div key={stat.label} className="text-center">
-          <div className="font-display text-3xl font-black text-[#C17817]">{stat.value}</div>
-          <div className="font-arabizi text-sm font-semibold text-[#1A1A2E] mt-0.5">{stat.label}</div>
-          <div className="text-xs text-[#6B6B7B]">{stat.sublabel}</div>
+          <div className="font-display text-3xl font-black text-sahla-primary">{stat.value}</div>
+          <div className="font-arabizi text-sm font-semibold text-sahla-dark mt-0.5">{stat.label}</div>
+          <div className="text-xs text-sahla-textSecondary">{stat.sublabel}</div>
         </div>
       ))}
     </div>

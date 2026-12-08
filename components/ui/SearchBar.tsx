@@ -55,7 +55,7 @@ export default function SearchBar({
   return (
     <form onSubmit={handleSubmit} className={cn('relative', className)}>
       <Search
-        className="absolute left-3 top-1/2 -translate-y-1/2 text-[#C17817]/60 pointer-events-none"
+        className="absolute left-3 top-1/2 -translate-y-1/2 text-sahla-primary/60 pointer-events-none"
         size={compact ? 16 : 20}
       />
       <input
@@ -64,8 +64,8 @@ export default function SearchBar({
         onChange={handleChange}
         placeholder={placeholder}
         className={cn(
-          'w-full rounded-xl border border-[#F5EDE3] bg-white text-[#1A1A2E] placeholder-[#6B6B7B]/60',
-          'focus:outline-none focus:ring-2 focus:ring-[#C17817]/40 focus:border-[#C17817]',
+          'w-full rounded-xl border border-sahla-bgAlt bg-white text-sahla-dark placeholder-sahla-textSecondary/60',
+          'focus:outline-none focus:ring-2 focus:ring-sahla-primary/40 focus:border-sahla-primary',
           'transition-shadow',
           compact
             ? 'pl-8 pr-8 py-2 text-sm'
@@ -76,7 +76,7 @@ export default function SearchBar({
         <button
           type="button"
           onClick={handleClear}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B6B7B] hover:text-[#1A1A2E] transition-colors"
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-sahla-textSecondary hover:text-sahla-dark transition-colors"
           aria-label="Effacer"
         >
           <X size={compact ? 14 : 18} />

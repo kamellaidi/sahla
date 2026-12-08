@@ -1,5 +1,11 @@
 import type { Config } from 'tailwindcss';
 
+/**
+ * Source de vérité unique de la charte sahla.dz.
+ * app/globals.css dérive ses variables CSS de ces valeurs via theme(),
+ * et le JSX ne doit utiliser que les classes générées ici
+ * (text-sahla-primary, bg-sahla-bgAlt...), jamais de hex en dur.
+ */
 const config: Config = {
   content: [
     './pages/**/*.{js,ts,jsx,tsx,mdx}',
@@ -11,6 +17,7 @@ const config: Config = {
       colors: {
         sahla: {
           primary: '#C17817',
+          primaryDark: '#A06412',
           bg: '#FBF7F0',
           bgAlt: '#F5EDE3',
           dark: '#1A1A2E',
@@ -29,6 +36,7 @@ const config: Config = {
         sans: ['DM Sans', 'sans-serif'],
         display: ['Outfit', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
+        arabizi: ['JetBrains Mono', 'monospace'],
       },
     },
   },

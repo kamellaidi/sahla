@@ -112,18 +112,18 @@ export default async function MotPage({ params }: Props) {
         {/* Main content */}
         <div className="lg:col-span-2">
           {/* En-tête */}
-          <div className="bg-white rounded-2xl border border-[#F5EDE3] p-6 mb-6">
+          <div className="bg-white rounded-2xl border border-sahla-bgAlt p-6 mb-6">
             <div className="flex items-start gap-3 flex-wrap mb-3">
-              <h1 className="font-display font-arabizi text-4xl font-black text-[#1A1A2E]">{mot.mot_arabizi}</h1>
+              <h1 className="font-display font-arabizi text-4xl font-black text-sahla-dark">{mot.mot_arabizi}</h1>
               <Badge label={mot.categorie} className="mt-2" />
             </div>
-            <p className="text-2xl font-semibold text-[#1A1A2E] mb-1">{mot.traduction_fr}</p>
+            <p className="text-2xl font-semibold text-sahla-dark mb-1">{mot.traduction_fr}</p>
             {mot.traduction_en && (
-              <p className="text-[#6B6B7B] text-base">{mot.traduction_en}</p>
+              <p className="text-sahla-textSecondary text-base">{mot.traduction_en}</p>
             )}
             {mot.notes && (
-              <p className="text-[#6B6B7B] text-sm mt-3 bg-[#FBF7F0] rounded-lg px-4 py-2 italic flex items-start gap-2">
-                <Info size={14} className="text-[#C17817] mt-0.5 flex-shrink-0" />
+              <p className="text-sahla-textSecondary text-sm mt-3 bg-sahla-bg rounded-lg px-4 py-2 italic flex items-start gap-2">
+                <Info size={14} className="text-sahla-primary mt-0.5 flex-shrink-0" />
                 {mot.notes}
               </p>
             )}
@@ -141,8 +141,8 @@ export default async function MotPage({ params }: Props) {
         <div className="lg:col-span-1 space-y-6">
           {/* Mots de la même catégorie */}
           {categoryMots.length > 0 && (
-            <div className="bg-white rounded-2xl border border-[#F5EDE3] p-5">
-              <h2 className="font-display font-bold text-[#1A1A2E] mb-4">
+            <div className="bg-white rounded-2xl border border-sahla-bgAlt p-5">
+              <h2 className="font-display font-bold text-sahla-dark mb-4">
                 Autres mots en &quot;{mot.categorie}&quot;
               </h2>
               <div className="space-y-2">
@@ -150,18 +150,18 @@ export default async function MotPage({ params }: Props) {
                   <Link
                     key={m.id}
                     href={`/dictionnaire/${m.slug}`}
-                    className="flex items-center justify-between py-2 border-b border-[#F5EDE3] last:border-0 hover:text-[#C17817] transition-colors group"
+                    className="flex items-center justify-between py-2 border-b border-sahla-bgAlt last:border-0 hover:text-sahla-primary transition-colors group"
                   >
-                    <span className="font-arabizi font-semibold text-sm group-hover:text-[#C17817] transition-colors">
+                    <span className="font-arabizi font-semibold text-sm group-hover:text-sahla-primary transition-colors">
                       {m.mot_arabizi}
                     </span>
-                    <span className="text-[#6B6B7B] text-xs">{m.traduction_fr}</span>
+                    <span className="text-sahla-textSecondary text-xs">{m.traduction_fr}</span>
                   </Link>
                 ))}
               </div>
               <Link
                 href={`/dictionnaire?categorie=${mot.categorie}`}
-                className="text-xs text-[#C17817] font-medium mt-3 inline-block hover:underline"
+                className="text-xs text-sahla-primary font-medium mt-3 inline-block hover:underline"
               >
                 Voir tous les mots en &quot;{mot.categorie}&quot; →
               </Link>
@@ -171,11 +171,11 @@ export default async function MotPage({ params }: Props) {
       </div>
 
       {/* Navigation prev/next */}
-      <div className="flex items-center justify-between mt-10 pt-6 border-t border-[#F5EDE3]">
+      <div className="flex items-center justify-between mt-10 pt-6 border-t border-sahla-bgAlt">
         {prev ? (
           <Link
             href={`/dictionnaire/${prev.slug}`}
-            className="flex items-center gap-2 text-sm text-[#6B6B7B] hover:text-[#C17817] transition-colors group"
+            className="flex items-center gap-2 text-sm text-sahla-textSecondary hover:text-sahla-primary transition-colors group"
           >
             <ChevronLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
             <span>
@@ -189,7 +189,7 @@ export default async function MotPage({ params }: Props) {
         {next && (
           <Link
             href={`/dictionnaire/${next.slug}`}
-            className="flex items-center gap-2 text-sm text-[#6B6B7B] hover:text-[#C17817] transition-colors group text-right"
+            className="flex items-center gap-2 text-sm text-sahla-textSecondary hover:text-sahla-primary transition-colors group text-right"
           >
             <span>
               <span className="text-gray-400 block text-xs">Suivant</span>
