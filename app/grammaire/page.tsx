@@ -2,14 +2,18 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { BookText } from 'lucide-react';
+import { getSahlaStats } from '@/lib/queries/stats';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Grammaire — Règles de la darija algérienne',
-  description:
-    '41 règles de grammaire pour comprendre la darija algérienne : articles, pluriels, possessifs, négation, verbes et prépositions.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { regles } = await getSahlaStats();
+
+  return {
+    title: 'Grammaire — Règles de la darija algérienne',
+    description: `${regles} règles de grammaire pour comprendre la darija algérienne : articles, pluriels, possessifs, négation, verbes et prépositions.`,
+  };
+}
 
 async function getThemes() {
   const { data } = await supabase.from('grammaire').select('theme, theme_slug');
@@ -24,6 +28,7 @@ async function getThemes() {
 
 export default async function GrammairePage() {
   const themes = await getThemes();
+  const totalRegles = themes.reduce((sum, theme) => sum + theme.count, 0);
 
   return (
     <div className="max-container padding-container py-8">
@@ -32,7 +37,7 @@ export default async function GrammairePage() {
         <h1 className="font-display text-3xl font-black text-sahla-dark">Grammaire</h1>
       </div>
       <p className="text-sahla-textSecondary mb-8">
-        41 règles essentielles pour maîtriser la structure de la dardja
+        {totalRegles} règles essentielles pour maîtriser la structure de la dardja
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

@@ -5,6 +5,12 @@ import StatsBar from '@/components/sahla/StatsBar';
 import MotDuJour from '@/components/sahla/MotDuJour';
 import ArabiziGuide from '@/components/sahla/ArabiziGuide';
 import { BookOpen, GitBranch, BookText, MessageCircle } from 'lucide-react';
+import { getSahlaStats } from '@/lib/queries/stats';
+import type { SahlaStats } from '@/lib/types';
+
+// Les compteurs sont prérendus au build : on les rafraîchit toutes les heures
+// pour qu'un réimport de données n'exige pas un redéploiement.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'Sahla — Apprendre la darija algérienne en arabizi',
@@ -12,42 +18,48 @@ export const metadata: Metadata = {
     "La darija, c'est sahla. Apprends l'arabe algérien comme on le parle vraiment. Dictionnaire, conjugaison, grammaire et dialogues.",
 };
 
-const NAV_CARDS = [
-  {
-    href: '/dictionnaire',
-    icon: BookOpen,
-    title: 'Dictionnaire',
-    desc: '2 327 mots en arabizi avec traductions, exemples et conjugaisons.',
-    borderColor: 'border-sahla-blue/30',
-    iconColor: 'text-sahla-blue',
-  },
-  {
-    href: '/conjugaison',
-    icon: GitBranch,
-    title: 'Conjugaison',
-    desc: '69 verbes conjugués aux 3 temps : passé, présent et impératif.',
-    borderColor: 'border-sahla-olive/30',
-    iconColor: 'text-sahla-olive',
-  },
-  {
-    href: '/grammaire',
-    icon: BookText,
-    title: 'Grammaire',
-    desc: '41 règles essentielles pour comprendre la structure de la dardja.',
-    borderColor: 'border-sahla-primary/30',
-    iconColor: 'text-sahla-primary',
-  },
-  {
-    href: '/dialogues',
-    icon: MessageCircle,
-    title: 'Dialogues',
-    desc: '137 phrases authentiques par thème : salutations, resto, transport...',
-    borderColor: 'border-sahla-dark/20',
-    iconColor: 'text-sahla-dark',
-  },
-];
+function buildNavCards(stats: SahlaStats) {
+  const n = (value: number) => value.toLocaleString('fr');
 
-export default function HomePage() {
+  return [
+    {
+      href: '/dictionnaire',
+      icon: BookOpen,
+      title: 'Dictionnaire',
+      desc: `${n(stats.mots)} mots en arabizi avec traductions, exemples et conjugaisons.`,
+      borderColor: 'border-sahla-blue/30',
+      iconColor: 'text-sahla-blue',
+    },
+    {
+      href: '/conjugaison',
+      icon: GitBranch,
+      title: 'Conjugaison',
+      desc: `${n(stats.verbes)} verbes conjugués aux 3 temps : passé, présent et impératif.`,
+      borderColor: 'border-sahla-olive/30',
+      iconColor: 'text-sahla-olive',
+    },
+    {
+      href: '/grammaire',
+      icon: BookText,
+      title: 'Grammaire',
+      desc: `${n(stats.regles)} règles essentielles pour comprendre la structure de la dardja.`,
+      borderColor: 'border-sahla-primary/30',
+      iconColor: 'text-sahla-primary',
+    },
+    {
+      href: '/dialogues',
+      icon: MessageCircle,
+      title: 'Dialogues',
+      desc: `${n(stats.phrases)} phrases authentiques par thème : salutations, resto, transport...`,
+      borderColor: 'border-sahla-dark/20',
+      iconColor: 'text-sahla-dark',
+    },
+  ];
+}
+export default async function HomePage() {
+  const stats = await getSahlaStats();
+  const navCards = buildNavCards(stats);
+
   return (
     <>
       {/* Hero */}
@@ -98,7 +110,7 @@ export default function HomePage() {
       {/* Stats */}
       <section className="bg-sahla-bg border-b border-sahla-bgAlt">
         <div className="max-container padding-container py-10">
-          <StatsBar />
+          <StatsBar stats={stats} />
         </div>
       </section>
 
@@ -108,7 +120,7 @@ export default function HomePage() {
           Tout pour apprendre la dardja
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {NAV_CARDS.map((card) => (
+          {navCards.map((card) => (
             <Link
               key={card.href}
               href={card.href}

@@ -7,14 +7,18 @@ import {
   Music2, BookOpen, Sun, AlertTriangle, Hand,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { getSahlaStats } from '@/lib/queries/stats';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Dialogues — Phrases de la vie quotidienne en darija',
-  description:
-    '137 phrases de dialogue en darija algérienne par thème : salutations, transport, restaurant, santé...',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { phrases } = await getSahlaStats();
+
+  return {
+    title: 'Dialogues — Phrases de la vie quotidienne en darija',
+    description: `${phrases} phrases de dialogue en darija algérienne par thème : salutations, transport, restaurant, santé...`,
+  };
+}
 
 const THEME_ICONS: Record<string, LucideIcon> = {
   salutations: Hand,
@@ -50,6 +54,7 @@ async function getThemes() {
 
 export default async function DialoguesPage() {
   const themes = await getThemes();
+  const totalPhrases = themes.reduce((sum, theme) => sum + theme.count, 0);
 
   return (
     <div className="max-container padding-container py-8">
@@ -58,7 +63,7 @@ export default async function DialoguesPage() {
         <h1 className="font-display text-3xl font-black text-sahla-dark">Dialogues</h1>
       </div>
       <p className="text-sahla-textSecondary mb-8">
-        137 phrases authentiques par thème pour parler en dardja dès aujourd&apos;hui
+        {totalPhrases} phrases authentiques par thème pour parler en dardja dès aujourd&apos;hui
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

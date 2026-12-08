@@ -3,14 +3,18 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import type { Verbe } from '@/lib/types';
 import { GitBranch } from 'lucide-react';
+import { getSahlaStats } from '@/lib/queries/stats';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Conjugaison — 69 verbes en darija algérienne',
-  description:
-    'Conjugaison de 69 verbes en darija algérienne (arabizi). Passé, présent et impératif pour chaque verbe.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { verbes } = await getSahlaStats();
+
+  return {
+    title: `Conjugaison — ${verbes} verbes en darija algérienne`,
+    description: `Conjugaison de ${verbes} verbes en darija algérienne (arabizi). Passé, présent et impératif pour chaque verbe.`,
+  };
+}
 
 async function getVerbes(): Promise<Verbe[]> {
   const { data } = await supabase.from('verbes').select('*').order('verb_id');
