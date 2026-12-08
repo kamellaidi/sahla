@@ -10,10 +10,11 @@
  * d'environnement sur Vercel (Production et Preview), sans toucher au code :
  * NEXT_PUBLIC_CONTACT_EMAIL=contact@exemple.fr
  *
- * Tant qu'elle est vide, les pages légales le disent explicitement au lieu
- * d'afficher une adresse inventée.
+ * Valeur par défaut : l'adresse publiée par l'éditeur. La variable d'environnement
+ * permet d'en changer sans redéploiement de code.
  */
-export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() ?? '';
+export const CONTACT_EMAIL =
+  process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || 'sahla-app-dz@gmail.com';
 
 /**
  * Identité de l'hébergeur.
