@@ -4,6 +4,16 @@ import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Mot } from '@/lib/types';
 import { normalizeToken } from '@/lib/utils';
+import { selectAllRows } from '@/lib/queries/paginate';
+
+/**
+ * Colonnes réellement demandées : le hook n'a besoin que de quoi reconnaître un
+ * mot et renvoyer vers sa fiche, pas de l'entrée complète.
+ */
+type LookupRow = Pick<
+  Mot,
+  'id' | 'mot_arabizi' | 'slug' | 'traduction_fr' | 'categorie' | 'traduction_en' | 'verb_id'
+>;
 
 // Singleton cache en mémoire (partagé entre composants, chargé une seule fois)
 let lookupCache: Map<string, Mot> | null = null;
@@ -14,19 +24,25 @@ async function loadLookup(): Promise<Map<string, Mot>> {
 
   if (!loadingPromise) {
     loadingPromise = (async () => {
-      const { data, error } = await supabase
-        .from('mots')
-        .select('id, mot_arabizi, slug, traduction_fr, categorie, traduction_en, verb_id');
-
-      if (error) {
+      let data: LookupRow[];
+      try {
+        // Paginé : sans ça, PostgREST s'arrête à 1 000 mots sur 2 300 et les
+        // mots suivants ne sont jamais reconnus dans les phrases d'exemple.
+        data = await selectAllRows<LookupRow>('Chargement du lexique', () =>
+          supabase
+            .from('mots')
+            .select('id, mot_arabizi, slug, traduction_fr, categorie, traduction_en, verb_id')
+            .order('id')
+        );
+      } catch (error) {
         // On libère la promesse pour qu'un remontage puisse réessayer,
         // au lieu de mettre en cache un échec pour toute la session.
         loadingPromise = null;
-        throw new Error(`Chargement du lexique impossible : ${error.message}`);
+        throw error;
       }
 
       const map = new Map<string, Mot>();
-      for (const mot of data ?? []) {
+      for (const mot of data) {
         map.set(normalizeToken(mot.mot_arabizi), mot as Mot);
       }
       lookupCache = map;

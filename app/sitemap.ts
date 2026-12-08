@@ -1,18 +1,23 @@
 import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/site';
 import { supabase } from '@/lib/supabase';
 import { unwrap } from '@/lib/queries/unwrap';
+import { selectAllRows } from '@/lib/queries/paginate';
 
-const BASE_URL = 'https://sahla.app';
+const BASE_URL = SITE_URL;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [motsResult, verbesResult, gramResult, dialResult] = await Promise.all([
-    supabase.from('mots').select('slug, created_at'),
+  // `mots` dépasse le plafond de 1 000 lignes de PostgREST : sans pagination
+  // explicite, le sitemap omettait silencieusement plus de la moitié des fiches.
+  const [mots, verbesResult, gramResult, dialResult] = await Promise.all([
+    selectAllRows<{ slug: string; created_at: string | null }>('Sitemap : mots', () =>
+      supabase.from('mots').select('slug, created_at').order('id')
+    ),
     supabase.from('verbes').select('verb_id'),
     supabase.from('grammaire').select('theme_slug'),
     supabase.from('dialogues').select('theme_slug'),
   ]);
 
-  const mots = unwrap('Sitemap : mots', motsResult);
   const verbes = unwrap('Sitemap : verbes', verbesResult);
   const gramThemes = unwrap('Sitemap : thèmes de grammaire', gramResult);
   const dialThemes = unwrap('Sitemap : thèmes de dialogues', dialResult);

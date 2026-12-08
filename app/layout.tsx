@@ -3,6 +3,7 @@ import './globals.css';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { getSahlaStatsForMetadata } from '@/lib/queries/stats';
+import { SITE_URL } from '@/lib/site';
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getSahlaStatsForMetadata();
@@ -19,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       "Sahla, c'est l'app pour apprendre l'arabe algérien (darija) comme on le parle vraiment." +
       counts,
-    metadataBase: new URL('https://sahla.app'),
+    metadataBase: new URL(SITE_URL),
     openGraph: {
       siteName: 'Sahla',
       locale: 'fr_FR',

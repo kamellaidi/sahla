@@ -289,12 +289,16 @@ Le projet utilise le pattern **Server Component pour le layout + Client Componen
 | `/dialogues/[theme]` | **Serveur** + `force-dynamic` | Server fetch + client lookup | metadata + mots interactifs |
 | `/guide-arabizi` | Statique | Aucun (données en dur) | Contenu fixe |
 
-> **Mesuré, pas supposé.** Un `next build` du 8 décembre 2026 ne produit qu'**un
-> seul fichier HTML** dans `.next/server/app` : `index.html`, l'accueil. Les
-> 2 327 fiches ne génèrent que des `.prefetch.rsc`, pas de HTML. Le build
-> avertit par ailleurs : « Entire page /dictionnaire deopted into client-side
-> rendering ». Sept routes portent `force-dynamic` : tout est rendu à chaque
-> requête.
+> **Mesuré, pas supposé.** Un `next build` du 8 décembre 2026 ne produit que
+> **quatre fichiers HTML** dans `.next/server/app` : `index.html`,
+> `dictionnaire.html`, `guide-arabizi.html` et `_not-found.html`. Les 2 327
+> fiches de mots ne génèrent que des `.rsc` — **aucun HTML**. Attention au
+> tableau récapitulatif du build, qui est trompeur : il marque
+> `/dictionnaire/[slug]` d'un `●` (SSG) et liste ses 2 327 chemins, parce qu'il
+> affiche ce que renvoie `generateStaticParams()` sans tenir compte du
+> `force-dynamic` qui l'annule. C'est le contenu de `.next/server/app` qui dit
+> la vérité. Le build avertit par ailleurs : « Entire page /dictionnaire deopted
+> into client-side rendering ». Sept routes portent `force-dynamic`.
 
 ### Metadata : `generateMetadata` et son piège
 

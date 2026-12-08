@@ -188,8 +188,12 @@ d'Ariane est déjà affiché.
 
 Deux faits mesurés sur le build du jour :
 
-- `.next/server/app` ne contient qu'**un seul fichier HTML** : `index.html`.
-  Les 2 327 fiches ne produisent que des `.prefetch.rsc`. `force-dynamic` est
+- `.next/server/app` ne contient que **quatre fichiers HTML** (accueil,
+  `/dictionnaire`, `/guide-arabizi`, 404). Les 2 327 fiches ne produisent que
+  des `.rsc`, **aucun HTML** — et le tableau du build est trompeur sur ce point :
+  il les marque `●` (SSG) parce qu'il liste ce que renvoie
+  `generateStaticParams()` sans tenir compte du `force-dynamic` qui l'annule.
+  `force-dynamic` est
   posé sur sept routes et **annule** `generateStaticParams()`, qui est donc du
   code mort. Chaque affichage de fiche coûte une dizaine d'allers-retours
   Supabase et une invocation serverless, sans cache. Un crawl complet de

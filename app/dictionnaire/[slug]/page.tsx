@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { unwrap } from '@/lib/queries/unwrap';
+import { absoluteUrl } from '@/lib/site';
+import { selectAllRows } from '@/lib/queries/paginate';
 import type { Mot, Conjugaison, Verbe } from '@/lib/types';
 import Badge from '@/components/ui/Badge';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
@@ -40,15 +42,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         '@type': 'DefinedTerm',
         name: mot.mot_arabizi,
         description: mot.traduction_fr,
-        inDefinedTermSet: 'https://sahla.app/dictionnaire',
+        inDefinedTermSet: absoluteUrl('/dictionnaire'),
       }),
     },
   };
 }
 
 export async function generateStaticParams() {
-  const data = unwrap('Slugs du dictionnaire', await supabase.from('mots').select('slug'));
-  return (data ?? []).map(({ slug }) => ({ slug }));
+  // Paginé : un `select` nu s'arrêterait à 1 000 slugs sur les 2 300 du lexique.
+  const data = await selectAllRows<{ slug: string }>('Slugs du dictionnaire', () =>
+    supabase.from('mots').select('slug').order('id')
+  );
+  return data.map(({ slug }) => ({ slug }));
 }
 
 async function fetchMotData(slug: string) {
