@@ -28,3 +28,20 @@ export function parseSearchQuery(raw: string | null | undefined): string {
 export function toLiteralIlikePattern(term: string): string {
   return term.replace(/[%_]/g, '');
 }
+
+/** Longueur maximale acceptée pour un nom de catégorie venant de l'URL. */
+export const CATEGORIE_MAX_LENGTH = 40;
+
+/**
+ * Normalise le paramètre ?categorie= de l'URL. La valeur est ensuite confrontée
+ * aux catégories réellement présentes en base par la page, qui écarte ce qui ne
+ * correspond à rien.
+ */
+export function parseCategorie(raw: string | null | undefined): string {
+  if (!raw) return '';
+  return raw
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim()
+    .slice(0, CATEGORIE_MAX_LENGTH);
+}

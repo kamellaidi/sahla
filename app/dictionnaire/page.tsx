@@ -8,7 +8,7 @@ import { useCategories } from '@/hooks/useCategories';
 import MotCard from '@/components/sahla/MotCard';
 import SearchBar from '@/components/ui/SearchBar';
 import ErrorNotice from '@/components/ui/ErrorNotice';
-import { parseSearchQuery } from '@/lib/validation';
+import { parseCategorie, parseSearchQuery } from '@/lib/validation';
 import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const PAGE_SIZE = 24;
@@ -16,9 +16,10 @@ const PAGE_SIZE = 24;
 export default function DictionnairePage() {
   const searchParams = useSearchParams();
   const initialQ = parseSearchQuery(searchParams.get('q'));
+  const initialCategorie = parseCategorie(searchParams.get('categorie'));
 
   const [page, setPage] = useState(1);
-  const [categorieActive, setCategorieActive] = useState<string>('');
+  const [categorieActive, setCategorieActive] = useState<string>(initialCategorie);
 
   const { categories } = useCategories();
   const {
@@ -42,6 +43,13 @@ export default function DictionnairePage() {
 
   // Reset page when changing filter
   useEffect(() => { setPage(1); }, [categorieActive]);
+
+  // Une catégorie venue de l'URL qui n'existe pas en base est écartée, pour ne
+  // pas afficher un filtre actif qui ne correspond à rien.
+  useEffect(() => {
+    if (!categorieActive || categories.length === 0) return;
+    if (!categories.includes(categorieActive)) setCategorieActive('');
+  }, [categories, categorieActive]);
 
   return (
     <div className="max-container padding-container py-8">

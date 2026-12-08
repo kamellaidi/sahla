@@ -20,10 +20,35 @@ function isWord(token: string): boolean {
   return /[a-zA-Z0-9]/.test(token);
 }
 
+/** Largeur du popover, alignée sur la classe w-64. */
+const POPOVER_WIDTH = 256;
+/** Marge minimale conservée avec le bord de la fenêtre. */
+const VIEWPORT_MARGIN = 8;
+
 interface PopoverState {
   mot: Mot;
   /** Index du token déclencheur, pour lui rendre le focus à la fermeture. */
   tokenIndex: number;
+  /** Position, en pixels, relative au conteneur de la phrase. */
+  left: number;
+  top: number;
+}
+
+/**
+ * Place le popover sous le mot cliqué plutôt qu'au début de la phrase, en le
+ * ramenant dans la fenêtre s'il dépasserait à droite.
+ */
+function computePosition(container: HTMLElement, trigger: HTMLElement) {
+  const containerBox = container.getBoundingClientRect();
+  const triggerBox = trigger.getBoundingClientRect();
+
+  const maxLeft = window.innerWidth - POPOVER_WIDTH - VIEWPORT_MARGIN;
+  const viewportLeft = Math.max(VIEWPORT_MARGIN, Math.min(triggerBox.left, maxLeft));
+
+  return {
+    left: viewportLeft - containerBox.left,
+    top: triggerBox.bottom - containerBox.top,
+  };
 }
 
 export default function InteractivePhrase({ phrase, lookupMot, className }: InteractivePhraseProps) {
@@ -109,7 +134,19 @@ export default function InteractivePhrase({ phrase, lookupMot, className }: Inte
             aria-controls={isOpen ? popoverId : undefined}
             onClick={(event) => {
               event.stopPropagation();
-              setPopover(isOpen ? null : { mot, tokenIndex: i });
+
+              if (isOpen) {
+                setPopover(null);
+                return;
+              }
+
+              const container = containerRef.current;
+              const trigger = event.currentTarget;
+              const position = container
+                ? computePosition(container, trigger)
+                : { left: 0, top: trigger.offsetHeight };
+
+              setPopover({ mot, tokenIndex: i, ...position });
             }}
           >
             {token}
@@ -124,7 +161,8 @@ export default function InteractivePhrase({ phrase, lookupMot, className }: Inte
           role="dialog"
           aria-label={`Définition de ${popover.mot.mot_arabizi}`}
           tabIndex={-1}
-          className="absolute left-0 top-full z-50 mt-1.5 w-64 rounded-xl border border-sahla-bgAlt bg-white p-4 text-left shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary"
+          style={{ left: popover.left, top: popover.top }}
+          className="absolute z-50 mt-1.5 w-64 rounded-xl border border-sahla-bgAlt bg-white p-4 text-left shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-sahla-primary"
         >
           <div className="mb-1 flex items-start justify-between gap-2">
             <span className="font-display font-arabizi text-lg font-bold text-sahla-dark">
