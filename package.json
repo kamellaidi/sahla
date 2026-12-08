@@ -1,5 +1,5 @@
 {
-  "name": "dicodz",
+  "name": "sahla",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -11,14 +11,8 @@
     "inspect": "tsx scripts/inspect-excel.ts"
   },
   "dependencies": {
-    "@heroicons/react": "^2.0.18",
-    "@radix-ui/react-popover": "^1.1.15",
-    "@radix-ui/react-slot": "^1.2.4",
-    "@radix-ui/react-tabs": "^1.1.13",
     "@supabase/supabase-js": "^2.99.3",
-    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "heroicons": "^2.0.18",
     "lucide-react": "^0.577.0",
     "next": "14.0.1",
     "react": "^18",
