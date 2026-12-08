@@ -42,7 +42,7 @@ export default function Navbar() {
 
           {/* SearchBar desktop */}
           <div className="hidden lg:block w-64">
-            <SearchBar placeholder="Cherche un mot..." compact />
+            <SearchBar placeholder="Cherche un mot..." label="Rechercher un mot dans le menu" compact />
           </div>
 
           {/* Mobile hamburger */}
@@ -61,7 +61,7 @@ export default function Navbar() {
         {open && (
           <div id="menu-mobile" className="lg:hidden pb-4 pt-2 border-t border-sahla-bgAlt">
             <div className="mb-3">
-              <SearchBar placeholder="Cherche un mot..." />
+              <SearchBar placeholder="Cherche un mot..." label="Rechercher un mot dans le menu déplié" />
             </div>
             <nav className="flex flex-col gap-1">
               {NAV_LINKS.map((link) => (

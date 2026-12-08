@@ -57,7 +57,14 @@ export default function SearchBar({
   );
 
   return (
-    <form onSubmit={handleSubmit} role="search" className={cn('relative', className)}>
+    <form
+      onSubmit={handleSubmit}
+      role="search"
+      // Deux repères « search » dans une même page doivent porter des noms
+      // distincts : le nom du formulaire reprend celui de son champ.
+      aria-label={label}
+      className={cn('relative', className)}
+    >
       <label htmlFor={inputId} className="sr-only">
         {label}
       </label>

@@ -26,9 +26,11 @@ export async function generateMetadata(): Promise<Metadata> {
       locale: 'fr_FR',
       type: 'website',
     },
+    // Pas de `twitter.card: 'summary_large_image'` tant qu'aucune image Open
+    // Graph n'existe : une carte « grande image » sans image sort en lien nu.
+    // Pas de `site: '@sahladz'` non plus, ce compte n'existe pas.
     twitter: {
-      card: 'summary_large_image',
-      site: '@sahladz',
+      card: 'summary',
     },
   };
 }

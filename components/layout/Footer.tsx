@@ -38,24 +38,14 @@ export default function Footer() {
             <p className="text-white/75 text-xs mt-1">
               La connaissance est lumière.
             </p>
-            <div className="flex gap-3 mt-4">
-              <a
-                href="https://instagram.com/sahladz"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sahla-primary hover:text-white text-sm transition-colors font-medium"
-              >
-                @sahladz
-              </a>
-            </div>
           </div>
 
           {/* Links */}
           {SECTIONS.map((section) => (
             <div key={section.title}>
-              <h3 className="font-display font-semibold text-sm text-white/75 uppercase tracking-wide mb-3">
+              <h2 className="font-display font-semibold text-sm text-white/75 uppercase tracking-wide mb-3">
                 {section.title}
-              </h3>
+              </h2>
               <ul className="space-y-2">
                 {section.links.map((link) => (
                   <li key={link.href}>
@@ -73,7 +63,15 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-white/75">
-          <span>© {new Date().getFullYear()} Sahla. Tous droits réservés.</span>
+          <span className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <span>© {new Date().getFullYear()} Sahla</span>
+            <Link href="/mentions-legales" className="underline hover:text-white transition-colors">
+              Mentions légales
+            </Link>
+            <Link href="/confidentialite" className="underline hover:text-white transition-colors">
+              Confidentialité
+            </Link>
+          </span>
           <span className="inline-flex items-center gap-1.5">
             Fait avec <Heart size={12} className="text-sahla-primary fill-sahla-primary" /> pour la diaspora algérienne
           </span>

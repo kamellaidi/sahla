@@ -1,0 +1,53 @@
+/**
+ * Données des pages légales, rassemblées ici pour qu'elles ne soient écrites
+ * qu'une fois et restent vérifiables.
+ */
+
+/**
+ * Adresse de contact publiée dans les mentions légales.
+ *
+ * La LCEN impose un moyen de joindre l'éditeur. Elle se renseigne par variable
+ * d'environnement sur Vercel (Production et Preview), sans toucher au code :
+ * NEXT_PUBLIC_CONTACT_EMAIL=contact@exemple.fr
+ *
+ * Tant qu'elle est vide, les pages légales le disent explicitement au lieu
+ * d'afficher une adresse inventée.
+ */
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() ?? '';
+
+/**
+ * Identité de l'hébergeur.
+ *
+ * Relevée le 8 décembre 2026 sur https://vercel.com/legal/terms (version datée
+ * du 19 octobre 2026) : la dénomination au préambule, l'adresse postale au
+ * § 23.3.4, l'adresse de notification légale au § 23.3.9. Vercel ne publie pas
+ * de numéro de téléphone sur cette page — le 800.352.5267 qui y figure est
+ * celui de JAMS, son organisme d'arbitrage, et n'a pas à être cité ici.
+ *
+ * À revérifier à la source avant toute republication : ces mentions changent.
+ */
+export const HOST = {
+  name: 'Vercel Inc.',
+  address: '440 N Barranca Ave #4133, Covina, CA 91723, États-Unis',
+  legalEmail: 'legalnotices@vercel.com',
+  site: 'https://vercel.com',
+} as const;
+
+/** Sous-traitants qui reçoivent des données techniques des visiteurs. */
+export const PROCESSORS = [
+  {
+    name: 'Vercel Inc.',
+    role: "Hébergement du site et journaux d'accès",
+    location: 'États-Unis — les fonctions de rendu tournent dans la région iad1 (Washington)',
+  },
+  {
+    name: 'Supabase',
+    role: 'Base de données du dictionnaire, interrogée directement par le navigateur',
+    location: 'Union européenne — projet hébergé dans la région eu-west-3 (Paris)',
+  },
+  {
+    name: 'Google LLC',
+    role: 'Fourniture des polices de caractères (fonts.googleapis.com, fonts.gstatic.com)',
+    location: 'États-Unis',
+  },
+] as const;

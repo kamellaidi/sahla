@@ -32,6 +32,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/grammaire`, lastModified: new Date(), priority: 0.8 },
     { url: `${BASE_URL}/dialogues`, lastModified: new Date(), priority: 0.8 },
     { url: `${BASE_URL}/guide-arabizi`, lastModified: new Date(), priority: 0.7 },
+    { url: `${BASE_URL}/mentions-legales`, lastModified: new Date(), priority: 0.2 },
+    { url: `${BASE_URL}/confidentialite`, lastModified: new Date(), priority: 0.2 },
 
     ...(mots ?? []).map((m) => ({
       url: `${BASE_URL}/dictionnaire/${m.slug}`,
