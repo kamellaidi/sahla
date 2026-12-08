@@ -1,24 +1,25 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { unwrap } from '@/lib/queries/unwrap';
 import type { Verbe } from '@/lib/types';
 import { GitBranch } from 'lucide-react';
-import { getSahlaStats } from '@/lib/queries/stats';
+import { getSahlaStatsForMetadata } from '@/lib/queries/stats';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { verbes } = await getSahlaStats();
+  const stats = await getSahlaStatsForMetadata();
+  const verbes = stats ? `${stats.verbes} ` : '';
 
   return {
-    title: `Conjugaison — ${verbes} verbes en darija algérienne`,
-    description: `Conjugaison de ${verbes} verbes en darija algérienne (arabizi). Passé, présent et impératif pour chaque verbe.`,
+    title: `Conjugaison — ${verbes}verbes en darija algérienne`,
+    description: `Conjugaison de ${verbes}verbes en darija algérienne (arabizi). Passé, présent et impératif pour chaque verbe.`,
   };
 }
 
 async function getVerbes(): Promise<Verbe[]> {
-  const { data } = await supabase.from('verbes').select('*').order('verb_id');
-  return data ?? [];
+  return unwrap('Liste des verbes', await supabase.from('verbes').select('*').order('verb_id')) ?? [];
 }
 
 export default async function ConjugaisonPage() {

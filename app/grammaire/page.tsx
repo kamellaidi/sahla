@@ -1,22 +1,27 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { unwrap } from '@/lib/queries/unwrap';
 import { BookText } from 'lucide-react';
-import { getSahlaStats } from '@/lib/queries/stats';
+import { getSahlaStatsForMetadata } from '@/lib/queries/stats';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { regles } = await getSahlaStats();
+  const stats = await getSahlaStatsForMetadata();
+  const regles = stats ? `${stats.regles} ` : '';
 
   return {
     title: 'Grammaire — Règles de la darija algérienne',
-    description: `${regles} règles de grammaire pour comprendre la darija algérienne : articles, pluriels, possessifs, négation, verbes et prépositions.`,
+    description: `${regles}règles de grammaire pour comprendre la darija algérienne : articles, pluriels, possessifs, négation, verbes et prépositions.`,
   };
 }
 
 async function getThemes() {
-  const { data } = await supabase.from('grammaire').select('theme, theme_slug');
+  const data = unwrap(
+    'Thèmes de grammaire',
+    await supabase.from('grammaire').select('theme, theme_slug')
+  );
   const map = new Map<string, { theme: string; theme_slug: string; count: number }>();
   for (const row of data ?? []) {
     const key = row.theme_slug;

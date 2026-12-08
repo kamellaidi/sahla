@@ -31,3 +31,20 @@ async function countRows(table: string): Promise<number> {
 
   return count ?? 0;
 }
+
+/**
+ * Variante tolérante, réservée aux generateMetadata.
+ *
+ * Une exception levée dans generateMetadata n'est pas captée par app/error.tsx
+ * et produit un 500 sans page lisible. Les compteurs n'étant qu'un détail de
+ * description, on dégrade le titre plutôt que la page : le corps de la page,
+ * lui, continue d'échouer franchement et d'afficher la page d'erreur.
+ */
+export async function getSahlaStatsForMetadata(): Promise<SahlaStats | null> {
+  try {
+    return await getSahlaStats();
+  } catch (error) {
+    console.error('Compteurs indisponibles pour les metadata :', error);
+    return null;
+  }
+}

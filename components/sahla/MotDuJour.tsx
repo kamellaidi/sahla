@@ -4,11 +4,12 @@ import { useRandomMot } from '@/hooks/useRandomMot';
 import { useMotLookup } from '@/hooks/useMotLookup';
 import InteractivePhrase from './InteractivePhrase';
 import Badge from '@/components/ui/Badge';
+import ErrorNotice from '@/components/ui/ErrorNotice';
 import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
 
 export default function MotDuJour() {
-  const { mot, loading } = useRandomMot();
+  const { mot, loading, error } = useRandomMot();
   const { lookupMot } = useMotLookup();
 
   if (loading) {
@@ -19,6 +20,10 @@ export default function MotDuJour() {
         <div className="h-4 bg-sahla-bgAlt rounded w-48" />
       </div>
     );
+  }
+
+  if (error) {
+    return <ErrorNotice message="Le mot du jour n'a pas pu être chargé." detail={error} />;
   }
 
   if (!mot) return null;

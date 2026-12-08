@@ -8,29 +8,47 @@ import { getDayIndex } from '@/lib/utils';
 export function useRandomMot() {
   const [mot, setMot] = useState<Mot | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchRandom() {
       // Récupère le count puis fetch par offset (seed = date)
-      const { count } = await supabase
+      const { count, error: countError } = await supabase
         .from('mots')
         .select('*', { count: 'exact', head: true })
         .not('exemple_arabizi', 'is', null);
 
-      if (!count) { setLoading(false); return; }
+      if (countError) {
+        setError(countError.message);
+        setLoading(false);
+        return;
+      }
+
+      if (!count) {
+        setLoading(false);
+        return;
+      }
+
       const index = getDayIndex(count);
 
-      const { data } = await supabase
+      const { data, error: motError } = await supabase
         .from('mots')
         .select('*')
         .not('exemple_arabizi', 'is', null)
         .range(index, index);
 
+      if (motError) {
+        setError(motError.message);
+        setLoading(false);
+        return;
+      }
+
       setMot(data?.[0] ?? null);
       setLoading(false);
     }
+
     fetchRandom();
   }, []);
 
-  return { mot, loading };
+  return { mot, loading, error };
 }

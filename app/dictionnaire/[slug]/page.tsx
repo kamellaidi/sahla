@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { unwrap } from '@/lib/queries/unwrap';
 import type { Mot, Conjugaison, Verbe } from '@/lib/types';
 import Badge from '@/components/ui/Badge';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
@@ -15,11 +16,14 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { data: mot } = await supabase
-    .from('mots')
-    .select('mot_arabizi, traduction_fr, exemple_arabizi')
-    .eq('slug', params.slug)
-    .single();
+  const mot = unwrap(
+    `Mot "${params.slug}"`,
+    await supabase
+      .from('mots')
+      .select('mot_arabizi, traduction_fr, exemple_arabizi')
+      .eq('slug', params.slug)
+      .maybeSingle()
+  );
 
   if (!mot) return { title: 'Mot introuvable' };
 
@@ -43,42 +47,51 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export async function generateStaticParams() {
-  const { data } = await supabase.from('mots').select('slug');
+  const data = unwrap('Slugs du dictionnaire', await supabase.from('mots').select('slug'));
   return (data ?? []).map(({ slug }) => ({ slug }));
 }
 
 async function fetchMotData(slug: string) {
-  const { data: mot } = await supabase.from('mots').select('*').eq('slug', slug).single();
+  const mot = unwrap(
+    `Mot "${slug}"`,
+    await supabase.from('mots').select('*').eq('slug', slug).maybeSingle()
+  );
   if (!mot) return null;
 
   // Verbes adjacents (prev/next par ID)
-  const [{ data: prevMots }, { data: nextMots }] = await Promise.all([
+  const [prevResult, nextResult] = await Promise.all([
     supabase.from('mots').select('slug, mot_arabizi').lt('id', mot.id).order('id', { ascending: false }).limit(1),
     supabase.from('mots').select('slug, mot_arabizi').gt('id', mot.id).order('id', { ascending: true }).limit(1),
   ]);
 
+  const prevMots = unwrap('Mot précédent', prevResult);
+  const nextMots = unwrap('Mot suivant', nextResult);
+
   // Mots de la même catégorie
   let categoryMots: Pick<Mot, 'id' | 'mot_arabizi' | 'slug' | 'traduction_fr' | 'categorie' | 'traduction_en' | 'verb_id'>[] = [];
   if (mot.categorie) {
-    const { data } = await supabase
-      .from('mots')
-      .select('id, mot_arabizi, slug, traduction_fr, categorie, traduction_en, verb_id')
-      .eq('categorie', mot.categorie)
-      .neq('id', mot.id)
-      .limit(6);
-    categoryMots = data ?? [];
+    categoryMots =
+      unwrap(
+        `Mots de la catégorie "${mot.categorie}"`,
+        await supabase
+          .from('mots')
+          .select('id, mot_arabizi, slug, traduction_fr, categorie, traduction_en, verb_id')
+          .eq('categorie', mot.categorie)
+          .neq('id', mot.id)
+          .limit(6)
+      ) ?? [];
   }
 
   // Conjugaison si VERB_ID
   let conjugaisons: Conjugaison[] = [];
   let verbe: Verbe | null = null;
   if (mot.verb_id) {
-    const [{ data: conjData }, { data: verbeData }] = await Promise.all([
+    const [conjResult, verbeResult] = await Promise.all([
       supabase.from('conjugaisons').select('*').eq('verb_id', mot.verb_id),
-      supabase.from('verbes').select('*').eq('verb_id', mot.verb_id).single(),
+      supabase.from('verbes').select('*').eq('verb_id', mot.verb_id).maybeSingle(),
     ]);
-    conjugaisons = conjData ?? [];
-    verbe = verbeData ?? null;
+    conjugaisons = unwrap(`Conjugaisons du verbe "${mot.verb_id}"`, conjResult) ?? [];
+    verbe = unwrap(`Verbe "${mot.verb_id}"`, verbeResult) ?? null;
   }
 
   return {

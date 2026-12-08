@@ -1,22 +1,24 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { unwrap } from '@/lib/queries/unwrap';
 import {
   MessageCircle, Bus, UtensilsCrossed, HeartPulse,
   Users, Briefcase, ShoppingCart, Home,
   Music2, BookOpen, Sun, AlertTriangle, Hand,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { getSahlaStats } from '@/lib/queries/stats';
+import { getSahlaStatsForMetadata } from '@/lib/queries/stats';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { phrases } = await getSahlaStats();
+  const stats = await getSahlaStatsForMetadata();
+  const phrases = stats ? `${stats.phrases} ` : '';
 
   return {
     title: 'Dialogues — Phrases de la vie quotidienne en darija',
-    description: `${phrases} phrases de dialogue en darija algérienne par thème : salutations, transport, restaurant, santé...`,
+    description: `${phrases}phrases de dialogue en darija algérienne par thème : salutations, transport, restaurant, santé...`,
   };
 }
 
@@ -42,7 +44,10 @@ function getIcon(themeSlug: string): LucideIcon {
 }
 
 async function getThemes() {
-  const { data } = await supabase.from('dialogues').select('theme, theme_slug');
+  const data = unwrap(
+    'Thèmes de dialogues',
+    await supabase.from('dialogues').select('theme, theme_slug')
+  );
   const map = new Map<string, { theme: string; theme_slug: string; count: number }>();
   for (const row of data ?? []) {
     const key = row.theme_slug;

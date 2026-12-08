@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { unwrap } from '@/lib/queries/unwrap';
 import type { Dialogue } from '@/lib/types';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import DialoguesThemeClient from './DialoguesThemeClient';
@@ -14,12 +15,15 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { data } = await supabase
-    .from('dialogues')
-    .select('theme')
-    .eq('theme_slug', params.theme)
-    .limit(1)
-    .single();
+  const data = unwrap(
+    `Thème de dialogues "${params.theme}"`,
+    await supabase
+      .from('dialogues')
+      .select('theme')
+      .eq('theme_slug', params.theme)
+      .limit(1)
+      .maybeSingle()
+  );
   if (!data) return { title: 'Thème introuvable' };
   return {
     title: `Dialogues : ${data.theme}`,
@@ -28,17 +32,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export async function generateStaticParams() {
-  const { data } = await supabase.from('dialogues').select('theme_slug');
+  const data = unwrap(
+    'Slugs des thèmes de dialogues',
+    await supabase.from('dialogues').select('theme_slug')
+  );
   const slugs = Array.from(new Set((data ?? []).map((r) => r.theme_slug)));
   return slugs.map((slug) => ({ theme: slug }));
 }
 
 export default async function DialoguesThemePage({ params }: Props) {
-  const { data } = await supabase
-    .from('dialogues')
-    .select('*')
-    .eq('theme_slug', params.theme)
-    .order('id');
+  const data = unwrap(
+    `Phrases du thème "${params.theme}"`,
+    await supabase
+      .from('dialogues')
+      .select('*')
+      .eq('theme_slug', params.theme)
+      .order('id')
+  );
 
   if (!data || data.length === 0) notFound();
 

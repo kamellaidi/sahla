@@ -7,6 +7,7 @@ import { useMotSearch } from '@/hooks/useMotSearch';
 import { useCategories } from '@/hooks/useCategories';
 import MotCard from '@/components/sahla/MotCard';
 import SearchBar from '@/components/ui/SearchBar';
+import ErrorNotice from '@/components/ui/ErrorNotice';
 import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const PAGE_SIZE = 24;
@@ -20,7 +21,7 @@ export default function DictionnairePage() {
 
   const { categories } = useCategories();
   const { query, setQuery, results: searchResults, loading: searchLoading } = useMotSearch(initialQ);
-  const { mots, total, loading: motLoading } = useMots({
+  const { mots, total, loading: motLoading, error: motError } = useMots({
     categorie: categorieActive || undefined,
     page,
     pageSize: PAGE_SIZE,
@@ -93,7 +94,12 @@ export default function DictionnairePage() {
       )}
 
       {/* Grid */}
-      {loading ? (
+      {motError ? (
+        <ErrorNotice
+          message="Le dictionnaire n'a pas pu être chargé. Réessaie dans un instant."
+          detail={motError}
+        />
+      ) : loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
           {Array.from({ length: 12 }).map((_, i) => (
             <div key={i} className="bg-white rounded-xl border border-sahla-bgAlt p-4 animate-pulse">

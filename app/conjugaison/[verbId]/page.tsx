@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { unwrap } from '@/lib/queries/unwrap';
 import type { Conjugaison, Verbe } from '@/lib/types';
 import { PRONOMS, PRONOM_LABELS } from '@/lib/types';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
@@ -14,11 +15,14 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { data } = await supabase
-    .from('verbes')
-    .select('verbe_arabizi, sens_fr')
-    .eq('verb_id', params.verbId)
-    .single();
+  const data = unwrap(
+    `Verbe "${params.verbId}"`,
+    await supabase
+      .from('verbes')
+      .select('verbe_arabizi, sens_fr')
+      .eq('verb_id', params.verbId)
+      .maybeSingle()
+  );
   if (!data) return { title: 'Verbe introuvable' };
   return {
     title: `${data.verbe_arabizi} — Conjugaison complète`,
@@ -27,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export async function generateStaticParams() {
-  const { data } = await supabase.from('verbes').select('verb_id');
+  const data = unwrap('Identifiants des verbes', await supabase.from('verbes').select('verb_id'));
   return (data ?? []).map(({ verb_id }) => ({ verbId: verb_id }));
 }
 
@@ -40,21 +44,27 @@ const TEMPS_CONFIG = {
 type Temps = keyof typeof TEMPS_CONFIG;
 
 export default async function ConjugaisonVerbePage({ params }: Props) {
-  const [{ data: verbe }, { data: conjData }] = await Promise.all([
-    supabase.from('verbes').select('*').eq('verb_id', params.verbId).single(),
+  const [verbeResult, conjResult] = await Promise.all([
+    supabase.from('verbes').select('*').eq('verb_id', params.verbId).maybeSingle(),
     supabase.from('conjugaisons').select('*').eq('verb_id', params.verbId),
   ]);
+
+  const verbe = unwrap(`Verbe "${params.verbId}"`, verbeResult);
+  const conjData = unwrap(`Conjugaisons du verbe "${params.verbId}"`, conjResult);
 
   if (!verbe) notFound();
 
   const conjugaisons = (conjData ?? []) as Conjugaison[];
 
   // Mots liés à ce verbe
-  const { data: motLies } = await supabase
-    .from('mots')
-    .select('id, mot_arabizi, slug, traduction_fr')
-    .eq('verb_id', params.verbId)
-    .limit(5);
+  const motLies = unwrap(
+    `Mots liés au verbe "${params.verbId}"`,
+    await supabase
+      .from('mots')
+      .select('id, mot_arabizi, slug, traduction_fr')
+      .eq('verb_id', params.verbId)
+      .limit(5)
+  );
 
   return (
     <div className="max-container padding-container py-8">

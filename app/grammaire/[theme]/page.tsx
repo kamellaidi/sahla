@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { unwrap } from '@/lib/queries/unwrap';
 import type { GrammaireRegle } from '@/lib/types';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import GrammaireRule from '@/components/sahla/GrammaireRule';
@@ -14,12 +15,15 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { data } = await supabase
-    .from('grammaire')
-    .select('theme')
-    .eq('theme_slug', params.theme)
-    .limit(1)
-    .single();
+  const data = unwrap(
+    `Thème de grammaire "${params.theme}"`,
+    await supabase
+      .from('grammaire')
+      .select('theme')
+      .eq('theme_slug', params.theme)
+      .limit(1)
+      .maybeSingle()
+  );
   if (!data) return { title: 'Thème introuvable' };
   return {
     title: `Grammaire : ${data.theme}`,
@@ -28,17 +32,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export async function generateStaticParams() {
-  const { data } = await supabase.from('grammaire').select('theme_slug');
+  const data = unwrap(
+    'Slugs des thèmes de grammaire',
+    await supabase.from('grammaire').select('theme_slug')
+  );
   const slugs = Array.from(new Set((data ?? []).map((r) => r.theme_slug)));
   return slugs.map((slug) => ({ theme: slug }));
 }
 
 export default async function GrammaireThemePage({ params }: Props) {
-  const { data } = await supabase
-    .from('grammaire')
-    .select('*')
-    .eq('theme_slug', params.theme)
-    .order('id');
+  const data = unwrap(
+    `Règles de grammaire du thème "${params.theme}"`,
+    await supabase
+      .from('grammaire')
+      .select('*')
+      .eq('theme_slug', params.theme)
+      .order('id')
+  );
 
   if (!data || data.length === 0) notFound();
 

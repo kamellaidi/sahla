@@ -1,16 +1,21 @@
 import type { MetadataRoute } from 'next';
 import { supabase } from '@/lib/supabase';
+import { unwrap } from '@/lib/queries/unwrap';
 
 const BASE_URL = 'https://sahla.app';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [{ data: mots }, { data: verbes }, { data: gramThemes }, { data: dialThemes }] =
-    await Promise.all([
-      supabase.from('mots').select('slug, created_at'),
-      supabase.from('verbes').select('verb_id'),
-      supabase.from('grammaire').select('theme_slug'),
-      supabase.from('dialogues').select('theme_slug'),
-    ]);
+  const [motsResult, verbesResult, gramResult, dialResult] = await Promise.all([
+    supabase.from('mots').select('slug, created_at'),
+    supabase.from('verbes').select('verb_id'),
+    supabase.from('grammaire').select('theme_slug'),
+    supabase.from('dialogues').select('theme_slug'),
+  ]);
+
+  const mots = unwrap('Sitemap : mots', motsResult);
+  const verbes = unwrap('Sitemap : verbes', verbesResult);
+  const gramThemes = unwrap('Sitemap : thèmes de grammaire', gramResult);
+  const dialThemes = unwrap('Sitemap : thèmes de dialogues', dialResult);
 
   const gramSlugs = Array.from(new Set((gramThemes ?? []).map((r) => r.theme_slug)));
   const dialSlugs = Array.from(new Set((dialThemes ?? []).map((r) => r.theme_slug)));
