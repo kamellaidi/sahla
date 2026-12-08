@@ -8,19 +8,26 @@ import { useCategories } from '@/hooks/useCategories';
 import MotCard from '@/components/sahla/MotCard';
 import SearchBar from '@/components/ui/SearchBar';
 import ErrorNotice from '@/components/ui/ErrorNotice';
+import { parseSearchQuery } from '@/lib/validation';
 import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const PAGE_SIZE = 24;
 
 export default function DictionnairePage() {
   const searchParams = useSearchParams();
-  const initialQ = searchParams.get('q') ?? '';
+  const initialQ = parseSearchQuery(searchParams.get('q'));
 
   const [page, setPage] = useState(1);
   const [categorieActive, setCategorieActive] = useState<string>('');
 
   const { categories } = useCategories();
-  const { query, setQuery, results: searchResults, loading: searchLoading } = useMotSearch(initialQ);
+  const {
+    query,
+    setQuery,
+    results: searchResults,
+    loading: searchLoading,
+    error: searchError,
+  } = useMotSearch(initialQ);
   const { mots, total, loading: motLoading, error: motError } = useMots({
     categorie: categorieActive || undefined,
     page,
@@ -30,6 +37,7 @@ export default function DictionnairePage() {
   const isSearching = query.trim().length > 0;
   const displayed = isSearching ? searchResults : mots;
   const loading = isSearching ? searchLoading : motLoading;
+  const displayError = isSearching ? searchError : motError;
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
   // Reset page when changing filter
@@ -94,10 +102,14 @@ export default function DictionnairePage() {
       )}
 
       {/* Grid */}
-      {motError ? (
+      {displayError ? (
         <ErrorNotice
-          message="Le dictionnaire n'a pas pu être chargé. Réessaie dans un instant."
-          detail={motError}
+          message={
+            isSearching
+              ? "La recherche n'a pas abouti. Réessaie dans un instant."
+              : "Le dictionnaire n'a pas pu être chargé. Réessaie dans un instant."
+          }
+          detail={displayError}
         />
       ) : loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">

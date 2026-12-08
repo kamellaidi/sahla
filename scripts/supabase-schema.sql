@@ -96,3 +96,53 @@ CREATE POLICY "Public read" ON verbes       FOR SELECT USING (true);
 CREATE POLICY "Public read" ON conjugaisons FOR SELECT USING (true);
 CREATE POLICY "Public read" ON dialogues    FOR SELECT USING (true);
 CREATE POLICY "Public read" ON grammaire    FOR SELECT USING (true);
+
+-- ============================================================
+-- Recherche intelligente
+-- ============================================================
+-- Cette fonction était appelée par le code (hooks/useMotSearch.ts) sans jamais
+-- avoir été écrite ici : la recherche tournait donc en permanence sur son
+-- fallback ILIKE, sans l'insensibilité aux accents annoncée.
+
+CREATE EXTENSION IF NOT EXISTS unaccent;
+
+CREATE OR REPLACE FUNCTION search_mots(q text)
+RETURNS SETOF mots
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public, pg_catalog
+AS $$
+  WITH terme AS (
+    SELECT unaccent(lower(btrim(q))) AS t
+  )
+  SELECT m.*
+  FROM mots m, terme
+  WHERE terme.t <> ''
+    AND (
+      strpos(unaccent(lower(m.mot_arabizi)), terme.t) > 0
+      OR strpos(unaccent(lower(m.traduction_fr)), terme.t) > 0
+      OR strpos(unaccent(lower(coalesce(m.traduction_en, ''))), terme.t) > 0
+    )
+  ORDER BY
+    -- Correspondance exacte, puis début de mot, puis le reste
+    CASE
+      WHEN unaccent(lower(m.mot_arabizi)) = terme.t THEN 0
+      WHEN strpos(unaccent(lower(m.mot_arabizi)), terme.t) = 1 THEN 1
+      WHEN unaccent(lower(m.traduction_fr)) = terme.t THEN 2
+      ELSE 3
+    END,
+    m.mot_arabizi
+  LIMIT 60;
+$$;
+
+-- Le paramètre q est passé en argument, jamais concaténé dans du SQL
+-- dynamique : aucune injection possible, et plus besoin d'échapper côté client.
+-- strpos() plutôt que LIKE '%...%' : la recherche est littérale, donc un terme
+-- contenant % ou _ (ex. "100%") n'est plus interprété comme un joker.
+--
+-- Note d'index : idx_mots_search (GIN sur to_tsvector) ne sert PAS cette
+-- fonction, qui fait des LIKE '%...%'. Sur 2 300 lignes le parcours séquentiel
+-- reste sous la milliseconde. Si le lexique grossit beaucoup, passer à pg_trgm
+-- avec un wrapper IMMUTABLE autour de unaccent() pour pouvoir indexer
+-- l'expression.
