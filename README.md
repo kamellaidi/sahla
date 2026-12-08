@@ -6,7 +6,7 @@ Application web d'apprentissage de la dardja algérienne écrite en arabizi.
 
 ## Fonctionnalités
 
-- **Dictionnaire** — ~2 300 mots en arabizi avec traductions FR/EN, exemples interactifs et conjugaison intégrée
+- **Dictionnaire** — 2 327 mots en arabizi avec traductions FR/EN, exemples interactifs et conjugaison intégrée
 - **Conjugaison** — ~69 verbes × 3 temps (Passé / Présent / Impératif) × 8 pronoms
 - **Grammaire** — ~41 règles organisées par thème
 - **Dialogues** — ~137 phrases authentiques par thème (Salutations, Transport, Restaurant…)

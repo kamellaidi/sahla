@@ -173,7 +173,7 @@ dialogues                grammaire
 | `idx_gram_theme` | grammaire | B-tree | Filtrage par thème |
 
 > `idx_mots_search` n'est pas utilisé par la recherche actuelle, qui fait des
-> comparaisons de sous-chaîne (`strpos`) et non du `to_tsvector`. Sur ~2 300
+> comparaisons de sous-chaîne (`strpos`) et non du `to_tsvector`. Sur 2 327
 > lignes le parcours séquentiel reste sous la milliseconde. Si le lexique
 > grossit beaucoup, passer à `pg_trgm` — avec un wrapper `IMMUTABLE` autour de
 > `unaccent()`, sans quoi l'expression n'est pas indexable.
@@ -269,7 +269,7 @@ Le projet utilise le pattern **Server Component pour le layout + Client Componen
 ```
 /dictionnaire/[slug]/page.tsx         ← Server Component
   ├── generateMetadata()              ← SEO (titre, description, schema.org)
-  ├── generateStaticParams()          ← Pré-génère toutes les pages au build
+  ├── generateStaticParams()          ← inopérant : annulé par force-dynamic (voir ci-dessous)
   ├── fetchMotData()                  ← Requêtes Supabase (mot, prev/next, catégorie, conjugaison)
   └── <MotDetailClient />             ← Client Component (interactive)
         ├── useMotLookup()            ← Cache singleton en mémoire
@@ -281,13 +281,20 @@ Le projet utilise le pattern **Server Component pour le layout + Client Componen
 | Page | Rendu | Data fetching | Justification |
 |------|-------|---------------|---------------|
 | `/` (Home) | **Serveur + ISR** | `getSahlaStats()`, `revalidate = 3600` | Compteurs lus en base, rafraîchis chaque heure ; le mot du jour reste client |
-| `/dictionnaire` | Client | `useMots()`, `useMotSearch()` | Recherche live, pagination, filtres |
-| `/dictionnaire/[slug]` | **Hybride** | Server fetch + client lookup | SEO (metadata) + interactivité (popovers) |
-| `/conjugaison` | Client | `useConjugaisons()` | Liste dynamique |
-| `/conjugaison/[verbId]` | Server | Fetch direct Supabase | Pas d'interactivité lourde |
-| `/grammaire/[theme]` | Client | `useGrammaire()` | Accordéons dépliables |
-| `/dialogues/[theme]` | **Hybride** | Server fetch + client lookup | SEO + mots interactifs |
-| `/guide-arabizi` | Static | Aucun (données en dur) | Contenu fixe |
+| `/dictionnaire` | **Client** (`'use client'`) | `useMots()`, `useMotSearch()` | Recherche live, pagination, filtres |
+| `/dictionnaire/[slug]` | **Dynamique** (`force-dynamic`) | Server fetch + client lookup | metadata serveur + interactivité |
+| `/conjugaison` | **Serveur** + `force-dynamic` | Fetch direct Supabase | — |
+| `/conjugaison/[verbId]` | **Serveur** + `force-dynamic` | Fetch direct Supabase | — |
+| `/grammaire/[theme]` | **Serveur** + `force-dynamic` | Fetch direct Supabase | — |
+| `/dialogues/[theme]` | **Serveur** + `force-dynamic` | Server fetch + client lookup | metadata + mots interactifs |
+| `/guide-arabizi` | Statique | Aucun (données en dur) | Contenu fixe |
+
+> **Mesuré, pas supposé.** Un `next build` du 8 décembre 2026 ne produit qu'**un
+> seul fichier HTML** dans `.next/server/app` : `index.html`, l'accueil. Les
+> 2 327 fiches ne génèrent que des `.prefetch.rsc`, pas de HTML. Le build
+> avertit par ailleurs : « Entire page /dictionnaire deopted into client-side
+> rendering ». Sept routes portent `force-dynamic` : tout est rendu à chaque
+> requête.
 
 ### Metadata : `generateMetadata` et son piège
 
@@ -376,7 +383,9 @@ Composants suivants :
 - En cas d'échec, la promesse est **libérée** : un échec n'est pas mis en cache
   pour toute la session, un remontage réessaie
 
-> Limite assumée : ce hook charge les ~2 300 mots côté client. C'est ce qui rend
+> Limite réelle : ce hook veut charger tout le lexique côté client, mais son
+> `select` n'a pas de `limit`, donc PostgREST en renvoie 1 000 sur 2 327
+> (152 ko). Les mots au-delà ne sont jamais reconnus. C'est ce qui rend
 > les popovers instantanés, mais le coût croît linéairement avec le lexique.
 
 ### `useRandomMot` — Mot du jour déterministe
@@ -635,7 +644,8 @@ Même logique pour `sahla-blue` → `sahla-blueDark` sur fond clair.
 
 ### Couleurs de badges par catégorie
 
-17 catégories mappées vers des couleurs Tailwind :
+La base compte **26 catégories**. `CATEGORY_COLORS` n'en connaît que 21, dont
+plusieurs qui n'existent pas en base :
 
 ```
 salutations → green    famille    → pink     nourriture → yellow
@@ -948,13 +958,26 @@ export const PRONOM_LABELS: Record<Pronom, string> = {
 
 Chaque pronom est affiché en arabe + arabizi + français. Le `7` dans `7na` (nous) est cohérent avec le système arabizi.
 
-### 7. `force-dynamic` sur les pages détail
+### 7. `force-dynamic` — une décision à revoir
 
 ```typescript
 export const dynamic = 'force-dynamic';
 ```
 
-Les pages `/dictionnaire/[slug]` utilisent `force-dynamic` pour garantir des données fraîches à chaque requête. Combiné avec `generateStaticParams()`, Next.js pré-rend les pages au build mais les revalide à chaque visite.
+Posé sur sept routes pour garantir des données fraîches. **Mais `force-dynamic`
+et `generateStaticParams()` sont incompatibles** : le second devient du code
+mort, et aucune fiche n'est pré-rendue (vérifié dans la sortie de build, voir
+[Routing & rendu](#routing--rendu)).
+
+Une version antérieure de ce document affirmait que Next « pré-rend les pages au
+build mais les revalide à chaque visite ». C'était faux.
+
+Coût réel par affichage d'une fiche : les 4 comptages de
+`getSahlaStats()` pour les metadata du layout, plus le mot, le précédent, le
+suivant, la catégorie, et deux requêtes de plus si le mot est un verbe. Soit
+**une dizaine d'allers-retours Supabase et une invocation serverless par vue**,
+sans cache, pour un contenu qui change une fois par import. À remplacer par
+`revalidate`.
 
 ### 8. `unwrap()` plutôt que `data ?? []`
 
@@ -1022,8 +1045,13 @@ si une version client de ces pages est prévue — mais alors le noter ici.
 
 | Point | Détail |
 |-------|--------|
-| Catégories non normalisées | `verbe`/`verbes`, `education`/`éducation`, `sante`/`santé` cohabitent. La map de couleurs compense, mais les filtres affichent des doublons |
+| Table de couleurs incomplète | Les 26 catégories réelles sont propres (pas de doublon de casse ni d'accent, contrairement à ce qu'affirmait une version antérieure de ce document). Mais `CATEGORY_COLORS` dans `lib/utils.ts` n'a que 21 clés et en manque 10 : `Lexique` (597 mots), `Argot` (139), `Lieux` (63), `Émotions` (49), `Sport` (47), `Nature` (44), `Vêtements` (36), `Pronoms` (30), `Proverbes` (30), `Utilitaire` (29) — soit **1 064 mots sur 2 327 (46 %) avec un badge gris** |
+| Catégories à deux taxonomies | La même colonne mélange la nature du mot (`Verbes`, `Adjectifs`, `Pronoms`) et le champ sémantique (`Nourriture`, `Corps`, `Religion`). Un adjectif de la santé ne peut être rangé que dans l'un des deux |
+| `useMotLookup` tronqué à 1 000 lignes | Le `select` n'a pas de `limit`, donc PostgREST applique son plafond par défaut : **1 000 lignes sur 2 327** (152 ko). Les mots d'`id` au-delà ne sont jamais soulignés dans les phrases d'exemple |
 | `idx_mots_search` inutilisé | Index GIN créé pour une recherche `to_tsvector` qui n'est plus celle utilisée. Il coûte de l'espace et du temps d'écriture pour rien |
+| `useRandomMot` non déterministe | `.range(index, index)` sans `.order()` : PostgreSQL ne garantit alors aucun ordre, donc le « mot du jour » peut changer d'un appel à l'autre le même jour |
+| Pas d'ESLint | `package.json` déclare `"lint": "next lint"` mais le dépôt n'a **ni dépendance `eslint` ni fichier de configuration** : la commande ouvre un assistant interactif au lieu de vérifier quoi que ce soit |
+| JSON-LD inopérant | La fiche mot passe son `DefinedTerm` par `other: { 'script:ld+json': … }`. L'API Metadata de Next n'en fait qu'une balise `<meta name="script:ld+json">` : zéro `application/ld+json` dans le HTML servi, donc aucun moteur ne le lit |
 | Pas de cache client | Pas de TanStack Query ni de SWR : chaque navigation client refait ses requêtes. Perceptible seulement sur une connexion lente |
 
 ### Tests
@@ -1043,10 +1071,15 @@ couvre environ un tiers des critères WCAG.
 
 Deux actions ne peuvent être faites que depuis les dashboards :
 
-1. exécuter `search_mots()` dans l'éditeur SQL Supabase (sans ça, la recherche
-   tourne en permanence sur le repli `ilike`) ;
-2. renseigner `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   dans l'environnement **Preview** de Vercel, pas seulement Production.
+1. renseigner `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   dans l'environnement **Preview** de Vercel, pas seulement Production ;
+2. promouvoir un premier déploiement en **production** : à ce jour tous les
+   déploiements Vercel sont des previews, et le seul domaine attaché est
+   `sahla-dz.vercel.app` alors que le code écrit `https://sahla.app` en dur
+   dans `app/sitemap.ts`, `app/robots.ts`, `app/layout.tsx` et le JSON-LD.
+
+`search_mots()` **est** déployée en base et répond (vérifié le 8 décembre) :
+cette action-là est faite.
 
 ---
 
