@@ -6,6 +6,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { getSahlaStatsForMetadata } from '@/lib/queries/stats';
 import { SITE_URL } from '@/lib/site';
+import { ADSENSE_CLIENT, PUB_ACTIVE } from '@/lib/pub';
 import FournisseurConsentement from '@/components/pub/ConsentementPub';
 import BandeauConsentement from '@/components/pub/BandeauConsentement';
 import ScriptsPub from '@/components/pub/ScriptsPub';
@@ -82,6 +83,16 @@ export async function generateMetadata(): Promise<Metadata> {
     // une balise de vérification vide ferait échouer la vérification.
     ...(GOOGLE_SITE_VERIFICATION
       ? { verification: { google: GOOGLE_SITE_VERIFICATION } }
+      : {}),
+    // Vérification de propriété AdSense par balise meta plutôt que par le
+    // script que Google propose de coller dans le <head>.
+    //
+    // Le script, lui, partirait chez tous les visiteurs dès le chargement,
+    // donc avant tout consentement : il contournerait la bannière et viderait
+    // de son sens le reste du dispositif. La balise meta fait le même travail
+    // de vérification, ne charge rien et ne dépose rien.
+    ...(PUB_ACTIVE
+      ? { other: { 'google-adsense-account': ADSENSE_CLIENT } }
       : {}),
   };
 }

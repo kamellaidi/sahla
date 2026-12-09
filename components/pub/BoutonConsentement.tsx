@@ -1,6 +1,6 @@
 'use client';
 
-import { PUB_ACTIVE } from '@/lib/pub';
+import { PUB_DIFFUSION } from '@/lib/pub';
 import { useConsentementPub } from './ConsentementPub';
 
 /**
@@ -16,7 +16,7 @@ import { useConsentementPub } from './ConsentementPub';
 export default function BoutonConsentement({ className = '' }: { className?: string }) {
   const { rouvrir } = useConsentementPub();
 
-  if (!PUB_ACTIVE) return null;
+  if (!PUB_DIFFUSION) return null;
 
   return (
     <button

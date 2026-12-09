@@ -1,4 +1,4 @@
-import { PUB_ACTIVE } from './pub';
+import { PUB_DIFFUSION } from './pub';
 
 /**
  * Données des pages légales, rassemblées ici pour qu'elles ne soient écrites
@@ -64,7 +64,8 @@ const PROCESSORS_BASE = [
  * La politique de confidentialité doit décrire ce que le site fait, pas ce
  * qu'il pourrait faire : annoncer un destinataire publicitaire alors qu'aucune
  * publicité ne tourne serait aussi faux que de l'omettre quand elle tourne.
- * D'où le branchement sur PUB_ACTIVE plutôt qu'une mention écrite d'avance.
+ * D'où le branchement sur PUB_DIFFUSION — l'identifiant seul, qui sert à faire
+ * vérifier le site, ne transmet rien à Google et n'a donc rien à déclarer.
  */
 const PROCESSOR_PUB = {
   name: 'Google Ireland Ltd. (Google AdSense)',
@@ -73,6 +74,6 @@ const PROCESSOR_PUB = {
     'Irlande, avec des transferts vers les États-Unis — aucune donnée ne lui est transmise tant que vous n\'avez pas accepté',
 } as const;
 
-export const PROCESSORS = PUB_ACTIVE
+export const PROCESSORS = PUB_DIFFUSION
   ? ([...PROCESSORS_BASE, PROCESSOR_PUB] as const)
   : PROCESSORS_BASE;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { ADSENSE_CLIENT, PUB_ACTIVE, PUB_SLOTS, type PubSlotName } from '@/lib/pub';
+import { ADSENSE_CLIENT, PUB_DIFFUSION, PUB_SLOTS, type PubSlotName } from '@/lib/pub';
 import { useConsentementPub } from './ConsentementPub';
 
 declare global {
@@ -33,7 +33,7 @@ export default function EmplacementPub({ nom, className = '' }: Props) {
   const { etat } = useConsentementPub();
   const slot = PUB_SLOTS[nom];
   const pousse = useRef(false);
-  const affichable = PUB_ACTIVE && Boolean(slot) && etat === 'accepte';
+  const affichable = PUB_DIFFUSION && Boolean(slot) && etat === 'accepte';
 
   useEffect(() => {
     if (!affichable || pousse.current) return;

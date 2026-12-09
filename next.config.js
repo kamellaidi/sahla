@@ -10,7 +10,17 @@ const isDev = process.env.NODE_ENV !== 'production';
 // La règle est dupliquée depuis lib/pub.ts : next.config.js est du CommonJS
 // chargé avant la compilation TypeScript, il ne peut pas importer ce module.
 const adsenseClient = (process.env.NEXT_PUBLIC_ADSENSE_CLIENT || '').trim();
-const pubActive = /^ca-pub-\d{16}$/.test(adsenseClient);
+const adsenseSlots = [
+  process.env.NEXT_PUBLIC_ADSENSE_SLOT_FICHE,
+  process.env.NEXT_PUBLIC_ADSENSE_SLOT_LISTE,
+].filter((slot) => (slot || '').trim().length > 0);
+
+// La CSP ne s'ouvre que si des annonces peuvent réellement être servies :
+// identifiant éditeur valide ET au moins un bloc créé. Un identifiant seul
+// sert à faire vérifier le site par Google (balise meta, ads.txt), ce qui ne
+// charge aucun script et ne justifie donc aucun assouplissement.
+const pubActive =
+  /^ca-pub-\d{16}$/.test(adsenseClient) && adsenseSlots.length > 0;
 
 const pubHosts = {
   script: [

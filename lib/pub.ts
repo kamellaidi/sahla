@@ -42,6 +42,26 @@ export const PUB_SLOTS = {
 
 export type PubSlotName = keyof typeof PUB_SLOTS;
 
+/**
+ * La diffusion d'annonces est un cran au-delà de l'identifiant éditeur.
+ *
+ * Deux étapes distinctes, et les confondre coûterait cher :
+ *
+ *  - `PUB_ACTIVE` suffit à **faire vérifier le site** par Google. Il émet la
+ *    balise meta d'identification et sert /ads.txt. Ni l'une ni l'autre ne
+ *    dépose quoi que ce soit chez le visiteur : aucun consentement n'est requis,
+ *    donc aucune bannière n'est montrée.
+ *  - `PUB_DIFFUSION` conditionne tout ce qui touche réellement le visiteur :
+ *    la bannière de consentement, le script AdSense, les emplacements, et
+ *    l'ouverture de la CSP. Il exige qu'au moins un bloc existe.
+ *
+ * Pourquoi : demander son consentement à quelqu'un alors qu'aucune annonce ne
+ * peut s'afficher, c'est lui faire payer une gêne pour rien — et l'habituer à
+ * refuser avant même qu'il y ait quelque chose à accepter.
+ */
+export const PUB_DIFFUSION =
+  PUB_ACTIVE && Object.values(PUB_SLOTS).some((slot) => slot.length > 0);
+
 /** Domaines que la CSP doit ouvrir pour qu'AdSense fonctionne. */
 export const PUB_CSP_HOSTS = {
   script: [

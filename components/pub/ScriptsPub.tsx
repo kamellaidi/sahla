@@ -1,7 +1,7 @@
 'use client';
 
 import Script from 'next/script';
-import { ADSENSE_CLIENT, PUB_ACTIVE } from '@/lib/pub';
+import { ADSENSE_CLIENT, PUB_DIFFUSION } from '@/lib/pub';
 import { useConsentementPub } from './ConsentementPub';
 
 /**
@@ -17,7 +17,7 @@ import { useConsentementPub } from './ConsentementPub';
 export default function ScriptsPub() {
   const { etat } = useConsentementPub();
 
-  if (!PUB_ACTIVE || etat !== 'accepte') return null;
+  if (!PUB_DIFFUSION || etat !== 'accepte') return null;
 
   return (
     <Script

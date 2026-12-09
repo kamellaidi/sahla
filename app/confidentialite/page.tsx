@@ -4,12 +4,12 @@ import LegalLayout from '@/components/legal/LegalLayout';
 import LegalSection from '@/components/legal/LegalSection';
 import ContactLine from '@/components/legal/ContactLine';
 import { PROCESSORS } from '@/lib/legal';
-import { PUB_ACTIVE } from '@/lib/pub';
+import { PUB_DIFFUSION } from '@/lib/pub';
 import { absoluteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Politique de confidentialité — Sahla',
-  description: PUB_ACTIVE
+  description: PUB_DIFFUSION
     ? "Sahla ne demande aucun compte. Aucun traceur publicitaire n'est déposé sans votre accord. Ce que le site traite, pourquoi, et qui le reçoit."
     : 'Sahla ne demande aucun compte et ne dépose aucun cookie. Ce que le site traite, pourquoi, et qui le reçoit.',
   alternates: { canonical: absoluteUrl('/confidentialite') },
@@ -22,7 +22,7 @@ export default function ConfidentialitePage() {
       <LegalSection title="En résumé">
         <ul className="list-disc space-y-1 pl-5">
           <li>Aucun compte, aucune inscription, aucun mot de passe.</li>
-          {PUB_ACTIVE ? (
+          {PUB_DIFFUSION ? (
             <>
               <li>
                 <strong>Aucun traceur tant que vous n&apos;avez pas accepté</strong> : si vous
@@ -82,7 +82,7 @@ export default function ConfidentialitePage() {
         <p>
           Ces données ne sont jamais utilisées par l&apos;éditeur pour vous suivre, vous cibler ou
           vous identifier.
-          {PUB_ACTIVE
+          {PUB_DIFFUSION
             ? " La publicité, qui relève d'une base légale différente — votre consentement —, fait l'objet d'une section distincte ci-dessous."
             : ''}
         </p>
@@ -112,7 +112,7 @@ export default function ConfidentialitePage() {
         </p>
       </LegalSection>
 
-      {PUB_ACTIVE && (
+      {PUB_DIFFUSION && (
         <LegalSection title="Publicité">
           <p>
             Le site affiche de la publicité fournie par <strong>Google AdSense</strong>. Elle finance

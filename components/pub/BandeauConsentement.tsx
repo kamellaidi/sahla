@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { PUB_ACTIVE } from '@/lib/pub';
+import { PUB_DIFFUSION } from '@/lib/pub';
 import { useConsentementPub } from './ConsentementPub';
 
 /**
@@ -25,7 +25,7 @@ export default function BandeauConsentement() {
   const { etat, accepter, refuser } = useConsentementPub();
 
   // Publicité non activée, ou choix déjà fait : rien à afficher.
-  if (!PUB_ACTIVE || etat !== 'inconnu') return null;
+  if (!PUB_DIFFUSION || etat !== 'inconnu') return null;
 
   return (
     <div

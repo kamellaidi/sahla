@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { CONSENT_DUREE_MS, CONSENT_STORAGE_KEY, PUB_ACTIVE } from '@/lib/pub';
+import { CONSENT_DUREE_MS, CONSENT_STORAGE_KEY, PUB_DIFFUSION } from '@/lib/pub';
 
 /**
  * État du consentement publicitaire.
@@ -69,7 +69,7 @@ function ecrireChoix(etat: 'accepte' | 'refuse') {
 /**
  * Fournit l'état du consentement à toute l'application.
  *
- * Quand la publicité n'est pas activée (`PUB_ACTIVE` faux, l'état par défaut
+ * Quand la publicité n'est pas activée (`PUB_DIFFUSION` faux, l'état par défaut
  * aujourd'hui), le composant ne lit rien, n'écrit rien et laisse l'état à
  * « inconnu » : le site se comporte exactement comme avant, sans bannière.
  */
@@ -81,7 +81,7 @@ export default function FournisseurConsentement({
   const [etat, setEtat] = useState<EtatConsentement>('inconnu');
 
   useEffect(() => {
-    if (!PUB_ACTIVE) return;
+    if (!PUB_DIFFUSION) return;
     setEtat(lireChoixStocke());
   }, []);
 
