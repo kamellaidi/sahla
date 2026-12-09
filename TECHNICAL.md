@@ -302,9 +302,12 @@ Le projet utilise le pattern **Server Component pour le layout + Client Componen
 > ce que renvoie `generateStaticParams()` sans tenir compte du `force-dynamic`.
 > C'est le contenu de `.next/server/app` qui dit la vérité, pas ce tableau.
 >
-> Quatre routes portent encore `force-dynamic` : `/conjugaison`, `/grammaire`,
-> `/dialogues` et leurs pages d'index. Leurs sous-pages `[verbId]`, `[theme]`
-> sont, elles, pré-rendues.
+> Depuis le 9 décembre 2026, **plus aucune route ne porte `force-dynamic`** et
+> le build écrit **2 434 fichiers HTML** : 2 327 fiches de mots, 69 verbes,
+> 15 thèmes de grammaire, 15 de dialogues, plus les pages fixes.
+> `/conjugaison`, `/grammaire` et `/dialogues` portaient le même piège que le
+> dictionnaire : leurs sous-pages énuméraient leurs chemins par
+> `generateStaticParams()`, que `force-dynamic` annulait.
 
 ### Metadata : `generateMetadata` et son piège
 
@@ -1056,20 +1059,17 @@ si une version client de ces pages est prévue — mais alors le noter ici.
 
 | Point | Détail |
 |-------|--------|
-| Badge dédoublé | `components/ui/Badge.tsx` affiche la catégorie en couleur fixe (`olive` sur `bgAlt`) et **ignore** `getCategoryColor()`. `InteractivePhrase` refait son propre badge inline, lui, avec la couleur de catégorie. Résultat : le même mot n'a pas la même couleur de badge selon l'endroit |
 | `InteractivePhrase` | 201 lignes, au-dessus d'un budget raisonnable de ~150. Le calcul de position (`computePosition`) pourrait sortir dans un hook |
 
 ### Données
 
 | Point | Détail |
 |-------|--------|
-| Table de couleurs incomplète | Les 26 catégories réelles sont propres (pas de doublon de casse ni d'accent, contrairement à ce qu'affirmait une version antérieure de ce document). Mais `CATEGORY_COLORS` dans `lib/utils.ts` n'a que 21 clés et en manque 10 : `Lexique` (597 mots), `Argot` (139), `Lieux` (63), `Émotions` (49), `Sport` (47), `Nature` (44), `Vêtements` (36), `Pronoms` (30), `Proverbes` (30), `Utilitaire` (29) — soit **1 064 mots sur 2 327 (46 %) avec un badge gris** |
 | Catégories à deux taxonomies | La même colonne mélange la nature du mot (`Verbes`, `Adjectifs`, `Pronoms`) et le champ sémantique (`Nourriture`, `Corps`, `Religion`). Un adjectif de la santé ne peut être rangé que dans l'un des deux |
 | `useMotLookup` tronqué à 1 000 lignes | Le `select` n'a pas de `limit`, donc PostgREST applique son plafond par défaut : **1 000 lignes sur 2 327** (152 ko). Les mots d'`id` au-delà ne sont jamais soulignés dans les phrases d'exemple |
 | `idx_mots_search` inutilisé | Index GIN créé pour une recherche `to_tsvector` qui n'est plus celle utilisée. Il coûte de l'espace et du temps d'écriture pour rien |
 | `useRandomMot` non déterministe | `.range(index, index)` sans `.order()` : PostgreSQL ne garantit alors aucun ordre, donc le « mot du jour » peut changer d'un appel à l'autre le même jour |
 | Pas d'ESLint | `package.json` déclare `"lint": "next lint"` mais le dépôt n'a **ni dépendance `eslint` ni fichier de configuration** : la commande ouvre un assistant interactif au lieu de vérifier quoi que ce soit |
-| JSON-LD inopérant | La fiche mot passe son `DefinedTerm` par `other: { 'script:ld+json': … }`. L'API Metadata de Next n'en fait qu'une balise `<meta name="script:ld+json">` : zéro `application/ld+json` dans le HTML servi, donc aucun moteur ne le lit |
 | Pas de cache client | Pas de TanStack Query ni de SWR : chaque navigation client refait ses requêtes. Perceptible seulement sur une connexion lente |
 
 ### Tests

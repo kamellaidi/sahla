@@ -190,6 +190,12 @@ inopérant.
 d'`inLanguage`, pas d'`url`), et le `BreadcrumbList` manque alors que le fil
 d'Ariane est déjà affiché.
 
+**Fait le 9 décembre.** Le JSON-LD est rendu dans la page, dans un vrai
+`<script type="application/ld+json">`, et complété : `DefinedTermSet` nommé,
+`inLanguage: ar-DZ`, `url` canonique, `alternateName` quand la traduction
+anglaise existe. Vérifié dans le HTML servi. Le `BreadcrumbList` reste à
+faire.
+
 ---
 
 ## P1 — bloque la diffusion à un public
@@ -264,6 +270,21 @@ légales (déjà canoniques), l'accueil, `/conjugaison`, `/grammaire`,
   (49), `Sport` (47), `Nature` (44), `Vêtements` (36), `Pronoms` (30),
   `Proverbes` (30), `Utilitaire` (29). Soit **1 064 mots sur 2 327 (46 %) avec
   un badge gris** au lieu de leur couleur.
+
+**Fait le 9 décembre.** Les trois sont corrigés — et deux étaient plus graves
+que décrit ici :
+
+- `useMotLookup` paginé (fait le 8 décembre, mission 2).
+- `useRandomMot` : `.order('id')` ajouté, et `getDayIndex` passe la date dans
+  un mélangeur entier avant le modulo. Les jours consécutifs ne piochent plus
+  des lignes voisines : 341 mots distincts sur 365 jours simulés.
+- Couleurs de badge : **le constat « 46 % de badges gris » était faux, et
+  optimiste.** Aucune couleur ne fonctionnait, nulle part. Deux causes
+  cumulées. `lib/` ne figurait pas dans le `content` de Tailwind, donc aucune
+  des classes construites dans `CATEGORY_COLORS` n'était générée — vérifié
+  dans le CSS compilé : zéro occurrence. Et `Badge.tsx`, qui rend la pastille
+  partout, n'appelait même pas `getCategoryColor()`. Les trois sont corrigés,
+  les 26 catégories ont leur couleur, contraste AA vérifié par axe.
 
 ### 13. Installer une remontée d'erreurs et une surveillance
 **Qui** : le dev + le propriétaire (comptes tiers). **Effort** : M.

@@ -35,6 +35,10 @@ export function useRandomMot() {
         .from('mots')
         .select('*')
         .not('exemple_arabizi', 'is', null)
+        // `order` indispensable : sans ORDER BY, PostgreSQL ne garantit aucun
+        // ordre de lignes, donc `range(i, i)` peut renvoyer un mot différent
+        // à chaque appel — y compris le même jour.
+        .order('id', { ascending: true })
         .range(index, index);
 
       if (motError) {

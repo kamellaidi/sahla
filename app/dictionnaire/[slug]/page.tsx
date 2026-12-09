@@ -51,15 +51,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: absoluteUrl(`/dictionnaire/${params.slug}`) },
     openGraph: { title, description },
-    other: {
-      'script:ld+json': JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'DefinedTerm',
-        name: mot.mot_arabizi,
-        description: mot.traduction_fr,
-        inDefinedTermSet: absoluteUrl('/dictionnaire'),
-      }),
+  };
+}
+
+/**
+ * Données structurées de la fiche, pour les moteurs.
+ *
+ * Elles passaient par `other: { 'script:ld+json': … }` dans `generateMetadata`.
+ * L'API Metadata de Next n'en faisait qu'une balise
+ * `<meta name="script:ld+json" content="…">` : aucun moteur ne lit ça. Le
+ * balisage était donc écrit, servi, et totalement inerte. Next documente le
+ * JSON-LD comme un `<script>` rendu dans la page, pas comme une metadata.
+ */
+function jsonLd(mot: Mot) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'DefinedTerm',
+    name: mot.mot_arabizi,
+    description: mot.traduction_fr,
+    inDefinedTermSet: {
+      '@type': 'DefinedTermSet',
+      name: 'Sahla — dictionnaire de darija algérienne',
+      url: absoluteUrl('/dictionnaire'),
     },
+    inLanguage: 'ar-DZ',
+    url: absoluteUrl(`/dictionnaire/${mot.slug}`),
+    ...(mot.traduction_en ? { alternateName: mot.traduction_en } : {}),
   };
 }
 
@@ -139,6 +156,12 @@ export default async function MotPage({ params }: Props) {
 
   return (
     <div className="max-container padding-container py-8">
+      {/* Rendu dans la page, pas via l'API Metadata : c'est la seule façon
+          d'obtenir un vrai <script type="application/ld+json">. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(mot)) }}
+      />
       <Breadcrumbs crumbs={crumbs} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

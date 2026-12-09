@@ -8,7 +8,16 @@ import { PRONOMS, PRONOM_LABELS } from '@/lib/types';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import { ChevronLeft } from 'lucide-react';
 
-export const dynamic = 'force-dynamic';
+/**
+ * Pré-rendu au build, revalidé une fois par jour.
+ *
+ * Cette route portait `force-dynamic`, qui **annule** `generateStaticParams()`
+ * juste en dessous : les 69 verbes conjugués étaient énumérés puis jetés, et chaque
+ * consultation repartait interroger Supabase. Le tableau récapitulatif du
+ * build était trompeur, il les marquait quand même `●` (SSG).
+ */
+export const revalidate = 86400;
+export const dynamicParams = true;
 
 interface Props {
   params: { verbId: string };

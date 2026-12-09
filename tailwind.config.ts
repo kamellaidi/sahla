@@ -11,6 +11,10 @@ const config: Config = {
     './pages/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
     './app/**/*.{js,ts,jsx,tsx,mdx}',
+    // Indispensable : lib/utils.ts construit les classes de couleur des badges
+    // de catégorie. Sans cette ligne, Tailwind ne les voit pas, ne les génère
+    // pas, et tous les badges sortent sans couleur.
+    './lib/**/*.{js,ts}',
   ],
   theme: {
     extend: {

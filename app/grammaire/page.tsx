@@ -5,7 +5,11 @@ import { unwrap } from '@/lib/queries/unwrap';
 import { BookText } from 'lucide-react';
 import { getSahlaStatsForMetadata } from '@/lib/queries/stats';
 
-export const dynamic = 'force-dynamic';
+/**
+ * Pré-rendue au build, revalidée une fois par jour : la liste des règles ne change
+ * qu'à l'import des données, il n'y a rien à recalculer à chaque visite.
+ */
+export const revalidate = 86400;
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getSahlaStatsForMetadata();
