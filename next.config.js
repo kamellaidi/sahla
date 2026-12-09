@@ -18,8 +18,11 @@ const supabaseOrigin = (() => {
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  'font-src https://fonts.gstatic.com',
+  "style-src 'self' 'unsafe-inline'",
+  // Les polices sont servies depuis notre domaine depuis le 9 décembre 2026
+  // (next/font/google les télécharge au build). Plus aucune ouverture vers
+  // fonts.googleapis.com ni fonts.gstatic.com n'est nécessaire.
+  "font-src 'self'",
   "img-src 'self' data:",
   `connect-src 'self'${supabaseOrigin ? ` ${supabaseOrigin}` : ''}`,
   "frame-ancestors 'none'",

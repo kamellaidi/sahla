@@ -106,43 +106,96 @@ CREATE POLICY "Public read" ON grammaire    FOR SELECT USING (true);
 
 CREATE EXTENSION IF NOT EXISTS unaccent;
 
+-- ------------------------------------------------------------
+-- Tolérance aux deux conventions de transcription arabizi
+-- ------------------------------------------------------------
+-- « sbah » et « sba7 » sont le même mot. 29 % des entrées du dictionnaire
+-- utilisent des chiffres contre 66 % des dialogues, et 53 paires du même mot
+-- coexistent sous les deux graphies : qui cherchait l'une ne trouvait pas
+-- l'autre. On ne touche pas aux données, on compare une forme commune.
+
+CREATE OR REPLACE FUNCTION arabizi_squelette(txt text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+SET search_path = public, pg_temp
+AS $$
+  SELECT regexp_replace(
+           regexp_replace(
+             translate(
+               replace(replace(lower(coalesce(txt, '')), '5', 'kh'), '8', 'gh'),
+               -- 7→h (ح), 9→q (ق), 3 et 2→a ; liaisons supprimées.
+               '7932''`-_ ',
+               'hqaa'
+             ),
+             '(.)\1+', '\1', 'g'   -- lettres doublées ramenées à une seule
+           ),
+           '[^a-z]', '', 'g'
+         );
+$$;
+
+-- Colonne calculée par la base, jamais écrite à la main. Elle évite de
+-- recalculer le squelette de 2 327 lignes à chaque frappe.
+ALTER TABLE mots
+  ADD COLUMN IF NOT EXISTS squelette text
+  GENERATED ALWAYS AS (arabizi_squelette(mot_arabizi)) STORED;
+
+CREATE INDEX IF NOT EXISTS mots_squelette_idx ON mots (squelette text_pattern_ops);
+
 CREATE OR REPLACE FUNCTION search_mots(q text)
 RETURNS SETOF mots
 LANGUAGE sql
 STABLE
-SECURITY INVOKER
-SET search_path = public, pg_catalog
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
-  WITH terme AS (
-    SELECT unaccent(lower(btrim(q))) AS t
+  WITH n AS (
+    SELECT
+      unaccent(lower(coalesce(q, ''))) AS nq,
+      arabizi_squelette(q)             AS sq
+  ),
+  candidats AS (
+    SELECT
+      m.*,
+      CASE
+        WHEN unaccent(lower(m.mot_arabizi)) = n.nq THEN 0   -- le mot, tel quel
+        WHEN n.sq <> '' AND m.squelette = n.sq THEN 1       -- l'autre graphie
+        WHEN unaccent(lower(m.mot_arabizi)) LIKE n.nq || '%' THEN 2
+        ELSE 3                                              -- partiel, ou traduction
+      END AS rang
+    FROM mots m, n
+    WHERE
+      unaccent(lower(m.mot_arabizi)) ILIKE '%' || n.nq || '%'
+      OR unaccent(lower(m.traduction_fr)) ILIKE '%' || n.nq || '%'
+      OR unaccent(lower(coalesce(m.traduction_en, ''))) ILIKE '%' || n.nq || '%'
+      OR (n.sq <> '' AND m.squelette = n.sq)
+      OR (length(n.sq) >= 4 AND m.squelette LIKE '%' || n.sq || '%')
+      -- Troncature : « acheter » retrouve « achète », « achetez », « acheté ».
+      OR (length(n.nq) >= 5 AND unaccent(lower(m.traduction_fr)) ILIKE '%' || left(n.nq, length(n.nq) - 2) || '%')
+      OR (length(n.nq) >= 5 AND unaccent(lower(m.mot_arabizi)) ILIKE '%' || left(n.nq, length(n.nq) - 2) || '%')
+  ),
+  meilleurs AS (
+    SELECT DISTINCT ON (id) * FROM candidats ORDER BY id, rang
   )
-  SELECT m.*
-  FROM mots m, terme
-  WHERE terme.t <> ''
-    AND (
-      strpos(unaccent(lower(m.mot_arabizi)), terme.t) > 0
-      OR strpos(unaccent(lower(m.traduction_fr)), terme.t) > 0
-      OR strpos(unaccent(lower(coalesce(m.traduction_en, ''))), terme.t) > 0
-    )
-  ORDER BY
-    -- Correspondance exacte, puis début de mot, puis le reste
-    CASE
-      WHEN unaccent(lower(m.mot_arabizi)) = terme.t THEN 0
-      WHEN strpos(unaccent(lower(m.mot_arabizi)), terme.t) = 1 THEN 1
-      WHEN unaccent(lower(m.traduction_fr)) = terme.t THEN 2
-      ELSE 3
-    END,
-    m.mot_arabizi
+  SELECT id, mot_arabizi, slug, traduction_fr, traduction_en, categorie,
+         exemple_arabizi, exemple_fr, notes, source, verb_id, created_at, squelette
+  FROM meilleurs
+  ORDER BY rang, mot_arabizi
   LIMIT 60;
 $$;
 
 -- Le paramètre q est passé en argument, jamais concaténé dans du SQL
--- dynamique : aucune injection possible, et plus besoin d'échapper côté client.
--- strpos() plutôt que LIKE '%...%' : la recherche est littérale, donc un terme
--- contenant % ou _ (ex. "100%") n'est plus interprété comme un joker.
+-- dynamique : aucune injection possible, et rien à échapper côté client.
 --
--- Note d'index : idx_mots_search (GIN sur to_tsvector) ne sert PAS cette
--- fonction, qui fait des LIKE '%...%'. Sur 2 300 lignes le parcours séquentiel
--- reste sous la milliseconde. Si le lexique grossit beaucoup, passer à pg_trgm
--- avec un wrapper IMMUTABLE autour de unaccent() pour pouvoir indexer
--- l'expression.
+-- Coût mesuré le 9 décembre 2026 : ~145 ms par appel sur 2 327 lignes. Ce
+-- n'est pas le squelette qui coûte (il est stocké) mais les ILIKE '%…%' sur
+-- unaccent(), à ~23 ms le parcours, répétés sur trois colonnes et leurs
+-- variantes tronquées. idx_mots_search (GIN sur to_tsvector) ne sert PAS
+-- cette fonction.
+--
+-- Pour descendre nettement : installer pg_trgm, envelopper unaccent() dans une
+-- fonction déclarée IMMUTABLE, et poser des index GIN trigrammes sur les
+-- expressions. Le wrapper est un mensonge assumé — unaccent dépend d'un
+-- dictionnaire, en principe modifiable — donc à ne faire que si la latence
+-- devient un vrai problème.

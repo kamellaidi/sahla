@@ -801,9 +801,19 @@ des pages aujourd'hui statiques. `'unsafe-eval'` n'est présent qu'en dev.
 `connect-src` reste verrouillé sur Supabase, donc un script injecté ne peut pas
 exfiltrer vers un domaine tiers.
 
+**Resserré le 9 décembre 2026 :** `font-src` passe de `https://fonts.gstatic.com`
+à `'self'`, et `style-src` perd `https://fonts.googleapis.com`. Les polices sont
+désormais téléchargées au build par `next/font/google` et servies depuis le
+site. Vérifié au navigateur : le seul hôte externe contacté lors d'une visite
+est Supabase.
+
 ### Ce qui n'est pas fait
 
-Pas de rate limiting : il n'y a pas d'endpoint de mutation, et les lectures
+Pas de rate limiting général : il n'y a qu'un endpoint d'écriture,
+`POST /api/erreurs`, qui ne touche aucune donnée — il écrit dans les journaux.
+Il porte ses propres garde-fous (corps plafonné à 4 ko, champs tronqués,
+20 signalements journalisés par minute et par instance) pour qu'un envoi en
+boucle ne noie pas les journaux. Les lectures, elles,
 passent par le CDN Vercel ou directement par Supabase, qui applique ses propres
 quotas. À revoir le jour où une route d'écriture apparaît.
 

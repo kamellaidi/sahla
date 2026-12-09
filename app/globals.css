@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap');
+/* Les polices ne sont plus chargées depuis Google : `next/font/google` les
+   télécharge au build et les sert depuis notre propre domaine. Voir
+   app/layout.tsx. Les variables --font-* sont posées par Next sur <html>. */
 
 @tailwind base;
 @tailwind components;
@@ -29,13 +31,13 @@ html {
 }
 
 body {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), sans-serif;
   background-color: var(--bg);
   color: var(--text);
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-outfit), sans-serif;
 }
 
 @layer utilities {

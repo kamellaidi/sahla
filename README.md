@@ -134,8 +134,12 @@ lib/
 ├── env.ts                      # Validation des variables d'environnement
 ├── validation.ts               # Normalisation des entrées externes
 ├── queries/                    # Accès aux données côté serveur
+│   ├── mots.ts                 # Liste paginée et catégories du dictionnaire
+│   ├── paginate.ts             # Contourne le plafond de 1 000 lignes PostgREST
 │   ├── stats.ts                # Compteurs lus en base
 │   └── unwrap.ts               # Remontée des erreurs Supabase
+├── legal.ts                    # Données des pages légales (contact, hébergeur)
+├── site.ts                     # Origine publique du site, source unique
 ├── supabase.ts · types.ts · utils.ts
 scripts/                         # import-data.ts, inspect-excel.ts, supabase-schema.sql
 ```
@@ -147,3 +151,15 @@ Renseigner `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY` sur
 échoue. Les en-têtes de sécurité (CSP, HSTS, `X-Frame-Options`…) sont servis
 depuis `next.config.js` ; `connect-src` se restreint automatiquement à l'origine
 Supabase de l'environnement.
+
+## Licence
+
+Deux licences distinctes, et la distinction compte :
+
+- **Le code** est sous [licence MIT](LICENSE).
+- **Le contenu du dictionnaire** — lexique, traductions, exemples, grammaire,
+  dialogues — est **tous droits réservés**. Voir [DATA-LICENSE.md](DATA-LICENSE.md).
+
+Un dépôt ouvert ne rend pas ses données libres. Une partie des entrées provient
+par ailleurs d'une méthode publiée : nous ne pouvons pas concéder sur elles des
+droits que nous n'avons pas.

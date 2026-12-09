@@ -11,6 +11,12 @@ export interface Mot {
   source: string;
   verb_id: string | null;
   created_at: string;
+  /**
+   * Forme comparable du mot, indépendante de la convention arabizi : « sba7 »
+   * et « sbah » ont le même squelette. Colonne calculée par la base, jamais
+   * écrite ni affichée — elle ne sert qu'à la fonction de recherche.
+   */
+  squelette?: string;
 }
 
 export interface Verbe {

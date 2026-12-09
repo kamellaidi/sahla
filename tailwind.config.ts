@@ -37,11 +37,13 @@ const config: Config = {
           imperatif: '#F5EDE3',
         },
       },
+      // Les variables sont posées par next/font dans app/layout.tsx : les
+      // fichiers sont servis depuis notre domaine, plus depuis Google.
       fontFamily: {
-        sans: ['DM Sans', 'sans-serif'],
-        display: ['Outfit', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
-        arabizi: ['JetBrains Mono', 'monospace'],
+        sans: ['var(--font-dm-sans)', 'sans-serif'],
+        display: ['var(--font-outfit)', 'sans-serif'],
+        mono: ['var(--font-jetbrains-mono)', 'monospace'],
+        arabizi: ['var(--font-jetbrains-mono)', 'monospace'],
       },
     },
   },

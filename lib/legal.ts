@@ -34,7 +34,14 @@ export const HOST = {
   site: 'https://vercel.com',
 } as const;
 
-/** Sous-traitants qui reçoivent des données techniques des visiteurs. */
+/**
+ * Sous-traitants qui reçoivent des données techniques des visiteurs.
+ *
+ * Google LLC y figurait au titre des polices de caractères, chargées depuis
+ * ses serveurs. Depuis le 9 décembre 2026 elles sont servies par le site
+ * lui-même : plus aucune requête vers Google, donc plus de destinataire à
+ * déclarer de ce chef.
+ */
 export const PROCESSORS = [
   {
     name: 'Vercel Inc.',
@@ -45,10 +52,5 @@ export const PROCESSORS = [
     name: 'Supabase',
     role: 'Base de données du dictionnaire, interrogée directement par le navigateur',
     location: 'Union européenne — projet hébergé dans la région eu-west-3 (Paris)',
-  },
-  {
-    name: 'Google LLC',
-    role: 'Fourniture des polices de caractères (fonts.googleapis.com, fonts.gstatic.com)',
-    location: 'États-Unis',
   },
 ] as const;

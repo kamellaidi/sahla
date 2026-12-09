@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { reportBrowserError } from '@/lib/report-error';
 
 interface ErrorPageProps {
   error: Error & { digest?: string };
@@ -12,6 +13,8 @@ interface ErrorPageProps {
 export default function ErrorPage({ error, reset }: ErrorPageProps) {
   useEffect(() => {
     console.error('Erreur de rendu :', error);
+    // Sans ça, une page qui casse chez un visiteur ne laisse aucune trace.
+    reportBrowserError(error);
   }, [error]);
 
   return (

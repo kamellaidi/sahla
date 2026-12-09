@@ -72,15 +72,16 @@ export default function ConfidentialitePage() {
           ))}
         </div>
         <p>
-          Deux de ces prestataires sont établis aux <strong>États-Unis</strong>, et les fonctions
-          qui rendent les pages y sont exécutées. Des données techniques sont donc transférées hors
+          L&apos;hébergeur est établi aux <strong>États-Unis</strong>, et les fonctions qui
+          rendent les pages y sont exécutées. Des données techniques sont donc transférées hors
           de l&apos;Union européenne, sur la base des garanties contractuelles et des mécanismes
-          d&apos;adéquation dont se prévalent ces prestataires.
+          d&apos;adéquation dont il se prévaut. La base de données, elle, est hébergée dans
+          l&apos;Union européenne.
         </p>
         <p className="text-sm text-sahla-textSecondary">
-          Les polices de caractères sont aujourd&apos;hui chargées depuis les serveurs de Google,
-          ce qui lui transmet votre adresse IP. Ce chargement n&apos;est pas nécessaire au service
-          et il est prévu de l&apos;supprimer en hébergeant les polices sur le site lui-même.
+          Les polices de caractères étaient chargées depuis les serveurs de Google, ce qui lui
+          transmettait votre adresse IP. Elles sont servies par ce site depuis le 9 décembre 2026 :
+          aucune requête n&apos;est plus adressée à Google lors de votre visite.
         </p>
       </LegalSection>
 

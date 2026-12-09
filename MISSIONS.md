@@ -298,6 +298,22 @@ Supabase ne répond plus, le propriétaire l'apprendra par un utilisateur.
 Critère : une erreur provoquée volontairement arrive dans l'outil de suivi avec
 sa stack et déclenche une notification en moins de 10 minutes.
 
+**Partiellement fait le 9 décembre.** Les erreurs du navigateur étaient le trou
+réel : celles du serveur figuraient déjà dans les journaux Vercel, les autres
+nulle part. `app/error.tsx` et un nouveau `app/global-error.tsx` les envoient à
+`POST /api/erreurs`, qui les journalise côté serveur — donc dans Vercel, où
+elles sont interrogeables. Vérifié de bout en bout.
+
+Pas de service tiers, et c'est délibéré : la CSP interdit les scripts
+extérieurs (`script-src 'self'`), donc Sentry ou équivalent demanderait de
+l'assouplir **et** d'ajouter un destinataire à la politique de confidentialité
+publiée la veille.
+
+**Ce qui manque encore, et qui demande un compte** : la notification. Personne
+n'est prévenu ; il faut aller lire les journaux. Le plan gratuit de Vercel ne
+les conserve pas durablement. Reste aussi à faire : une route de santé à
+sonder.
+
 ### 14. Brancher une mesure avant le premier post
 **Qui** : le dev. **Effort** : S.
 
@@ -327,6 +343,13 @@ est expressément autorisé.
 
 Passer par `next/font/google`, puis resserrer `style-src` et `font-src` (qui,
 au passage, ne contient pas `'self'` aujourd'hui).
+
+**Fait le 9 décembre.** Les trois familles passent par `next/font/google` :
+12 fichiers `.woff2` servis depuis le site, plus aucune URL Google dans le CSS
+compilé. `font-src` passe à `'self'`, `style-src` perd googleapis. Google est
+retiré de la liste des sous-traitants de la politique de confidentialité, qui
+dit désormais ce qui est vrai. Vérifié au navigateur : le seul hôte externe
+contacté pendant une visite est Supabase.
 
 ### 16. Mettre une CI minimale et épingler Node
 **Qui** : le dev. **Effort** : M.
@@ -366,6 +389,27 @@ Méthode : écrire **à la main, avant de coder**, une liste de 20 couples
 (graphie qu'un utilisateur taperait → mot attendu), et viser 18 sur 20 dans les
 cinq premiers résultats. Puis proposer des mots proches quand il n'y a aucun
 résultat exact.
+
+**Fait le 9 décembre : 19 / 20.** Le jeu de test est versionné dans
+`scripts/test-recherche.sql`, rejouable.
+
+Principe retenu : ne pas toucher aux données. Une fonction `arabizi_squelette()`
+ramène les deux conventions à une forme commune (7→h, 9→q, 3 et 2→a, 5→kh,
+8→gh, lettres doublées réduites, liaisons supprimées), et `search_mots()`
+compare aussi ces squelettes. Le squelette de chaque mot est une colonne
+calculée par la base et indexée, pour ne pas le recalculer à chaque frappe.
+L'ordre des résultats est explicite : mot exact, puis autre graphie du même
+mot, puis début de mot, puis le reste.
+
+`search_mots('9ahwa')` renvoie bien `qahwa`, et `sbah` trouve `sba7` comme
+l'inverse. Le seul échec restant est `kahwa` → `qahwa` : le squelette
+rapproche les chiffres de leurs lettres, pas les lettres entre elles, et
+fondre k et q confondrait ك et ق. C'est un choix, pas un oubli.
+
+Deux choses restent : la suggestion de mots proches quand il n'y a aucun
+résultat, et la latence — ~145 ms par appel, dominés non par le squelette mais
+par les `ILIKE '%…%'` sur `unaccent()`. Le levier est `pg_trgm`, disponible
+mais non installée sur le projet.
 
 ### 19. Donner une issue à la fiche mot sur un téléphone
 **Qui** : le dev. **Effort** : M.
@@ -460,11 +504,13 @@ validation humaine avant publication. Jamais publieur.
 5. Une convention UTM écrite et appliquée à tous les liens postés.
 
 ### 22. Le reste
-- **Licences** : aucun fichier `LICENSE`, alors que le dépôt est public. Deux
-  sujets distincts à traiter séparément — le code et **les données**, qui sont
-  l'actif précieux. Beaucoup de projets se font recopier leurs données parce
-  qu'un MIT à la racine a fait comprendre « tout est libre ». Suppose la
-  mission 1 réglée.
+- **Licences** — **fait le 9 décembre.** `LICENSE` (MIT) couvre le code et dit
+  explicitement ce qu'il ne couvre pas ; `DATA-LICENSE.md` place le contenu du
+  dictionnaire en tous droits réservés, en s'appuyant sur le droit *sui
+  generis* du producteur de base de données, et en disant franchement la vraie
+  raison : une partie des entrées venant d'une méthode publiée, nous ne pouvons
+  pas concéder des droits que nous n'avons pas. Ce qui reste permis (consulter,
+  citer, apprendre) est écrit noir sur blanc.
 - **Marquage de registre** : aucun champ. `Argot` (139 mots) et `Proverbes`
   (30) existent comme catégories, donc le registre est partiellement marqué,
   mais par la catégorie seulement. Un lexique de darija sans marque d'usage est

@@ -1,10 +1,46 @@
 import type { Metadata } from 'next';
+import { DM_Sans, Outfit, JetBrains_Mono } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/react';
 import './globals.css';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { getSahlaStatsForMetadata } from '@/lib/queries/stats';
 import { SITE_URL } from '@/lib/site';
+
+/**
+ * Polices servies depuis notre propre domaine.
+ *
+ * Elles venaient d'un `@import` vers fonts.googleapis.com dans globals.css.
+ * Trois conséquences : une requête bloquante vers un tiers avant le premier
+ * texte affiché, l'adresse IP de chaque visiteur envoyée à Google — qu'il
+ * fallait déclarer dans la politique de confidentialité — et une CSP obligée
+ * d'ouvrir `font-src` vers gstatic.
+ *
+ * `next/font/google` télécharge les fichiers **au build** et les sert depuis
+ * le site. Aucune requête vers Google à l'exécution. `display: 'swap'` évite
+ * le texte invisible pendant le chargement.
+ */
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-dm-sans',
+  display: 'swap',
+});
+
+const outfit = Outfit({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800', '900'],
+  variable: '--font-outfit',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+});
 
 const GOOGLE_SITE_VERIFICATION =
   process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() ?? '';
@@ -49,7 +85,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
+    <html
+      lang="fr"
+      className={`${dmSans.variable} ${outfit.variable} ${jetbrainsMono.variable}`}
+    >
       <body>
         <Navbar />
         <main className="min-h-screen">{children}</main>
