@@ -1,22 +1,35 @@
 /**
  * Configuration publicitaire, en un seul endroit.
  *
- * Tout le dispositif est **inerte par défaut**. Rien ne s'affiche, aucun script
- * tiers n'est chargé, aucune bannière de consentement n'apparaît et la CSP
- * reste fermée tant que `NEXT_PUBLIC_ADSENSE_CLIENT` n'est pas renseignée.
+ * Deux étages, à ne pas confondre :
  *
- * Le jour où Google accepte le site, il suffit d'ajouter sur Vercel :
- *   NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-0000000000000000
- * et de redéployer. Aucune ligne de code à toucher.
+ *  - L'identifiant éditeur (ci-dessous) sert uniquement à faire **vérifier**
+ *    le site par Google : balise meta et /ads.txt. Ni l'un ni l'autre ne
+ *    charge quoi que ce soit chez le visiteur.
+ *  - La **diffusion** d'annonces exige en plus qu'un bloc soit renseigné. Tant
+ *    qu'il n'y en a aucun, rien ne s'affiche, aucun script tiers n'est chargé,
+ *    aucune bannière de consentement n'apparaît et la CSP reste fermée.
  *
- * Pourquoi une variable et pas l'identifiant en dur : l'identifiant n'existe
- * pas encore (il est délivré à l'acceptation), et tant qu'il n'existe pas, un
- * site qui charge AdSense avec un identifiant vide affiche des cadres morts et
- * ouvre sa CSP pour rien.
+ * Le jour où Google accepte le site et qu'un bloc est créé, il suffit
+ * d'ajouter sur Vercel NEXT_PUBLIC_ADSENSE_SLOT_FICHE et de redéployer : la
+ * publicité s'allume, sans toucher au code.
  */
 
-/** Identifiant éditeur AdSense, de la forme « ca-pub-0000000000000000 ». */
-export const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() ?? '';
+/**
+ * Identifiant éditeur AdSense.
+ *
+ * Écrit en clair, volontairement. Ce n'est pas un secret : il figure dans le
+ * HTML de chaque page de chaque site AdSense, c'est même sa fonction — Google
+ * s'en sert pour reconnaître le site. Le mettre en variable d'environnement
+ * n'apportait donc aucune protection, seulement un point de panne : une
+ * variable oubliée, mal ciblée ou absente au moment du build suffit à faire
+ * échouer la validation, sans rien dans la page qui dise pourquoi.
+ *
+ * La variable reste lue en priorité, pour pouvoir changer de compte ou
+ * désactiver le dispositif (valeur vide) sans toucher au code.
+ */
+export const ADSENSE_CLIENT =
+  process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() ?? 'ca-pub-8252710585208804';
 
 /**
  * Un identifiant AdSense valide est « ca-pub- » suivi de 16 chiffres.

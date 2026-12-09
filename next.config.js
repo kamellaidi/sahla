@@ -9,7 +9,10 @@ const isDev = process.env.NODE_ENV !== 'production';
 //
 // La règle est dupliquée depuis lib/pub.ts : next.config.js est du CommonJS
 // chargé avant la compilation TypeScript, il ne peut pas importer ce module.
-const adsenseClient = (process.env.NEXT_PUBLIC_ADSENSE_CLIENT || '').trim();
+// Même valeur de repli que lib/pub.ts, qui explique pourquoi elle est en clair.
+const adsenseClient = (
+  process.env.NEXT_PUBLIC_ADSENSE_CLIENT || 'ca-pub-8252710585208804'
+).trim();
 const adsenseSlots = [
   process.env.NEXT_PUBLIC_ADSENSE_SLOT_FICHE,
   process.env.NEXT_PUBLIC_ADSENSE_SLOT_LISTE,
