@@ -11,6 +11,7 @@ import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import MotDetailClient from './MotDetailClient';
 
 import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import EmplacementPub from '@/components/pub/EmplacementPub';
 
 /**
  * Les fiches sont pré-rendues au build et revalidées une fois par jour.
@@ -227,6 +228,11 @@ export default async function MotPage({ params }: Props) {
       </div>
 
       {/* Navigation prev/next */}
+
+      {/* Emplacement publicitaire : après la fiche, jamais avant. Le mot et
+          sa traduction doivent être lus sans rien enjamber. Ne s'affiche que
+          si la publicité est activée ET que le visiteur a donné son accord. */}
+      <EmplacementPub nom="ficheMot" />
       <div className="flex items-center justify-between mt-10 pt-6 border-t border-sahla-bgAlt">
         {prev ? (
           <Link

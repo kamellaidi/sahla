@@ -1,3 +1,5 @@
+import { PUB_ACTIVE } from './pub';
+
 /**
  * Données des pages légales, rassemblées ici pour qu'elles ne soient écrites
  * qu'une fois et restent vérifiables.
@@ -42,7 +44,7 @@ export const HOST = {
  * lui-même : plus aucune requête vers Google, donc plus de destinataire à
  * déclarer de ce chef.
  */
-export const PROCESSORS = [
+const PROCESSORS_BASE = [
   {
     name: 'Vercel Inc.',
     role: "Hébergement du site et journaux d'accès",
@@ -54,3 +56,23 @@ export const PROCESSORS = [
     location: 'Union européenne — projet hébergé dans la région eu-west-3 (Paris)',
   },
 ] as const;
+
+/**
+ * Google revient dans la liste des destinataires — mais seulement si la
+ * publicité est réellement activée.
+ *
+ * La politique de confidentialité doit décrire ce que le site fait, pas ce
+ * qu'il pourrait faire : annoncer un destinataire publicitaire alors qu'aucune
+ * publicité ne tourne serait aussi faux que de l'omettre quand elle tourne.
+ * D'où le branchement sur PUB_ACTIVE plutôt qu'une mention écrite d'avance.
+ */
+const PROCESSOR_PUB = {
+  name: 'Google Ireland Ltd. (Google AdSense)',
+  role: "Affichage des annonces publicitaires, uniquement après votre accord explicite",
+  location:
+    'Irlande, avec des transferts vers les États-Unis — aucune donnée ne lui est transmise tant que vous n\'avez pas accepté',
+} as const;
+
+export const PROCESSORS = PUB_ACTIVE
+  ? ([...PROCESSORS_BASE, PROCESSOR_PUB] as const)
+  : PROCESSORS_BASE;

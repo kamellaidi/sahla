@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import BoutonConsentement from '@/components/pub/BoutonConsentement';
 import { Heart } from 'lucide-react';
 
 const SECTIONS = [
@@ -71,6 +72,9 @@ export default function Footer() {
             <Link href="/confidentialite" className="underline hover:text-white transition-colors">
               Confidentialité
             </Link>
+            {/* N'apparaît que si la publicité est activée : le RGPD veut qu'un
+                consentement se retire aussi facilement qu'il se donne. */}
+            <BoutonConsentement className="hover:text-white" />
           </span>
           <span className="inline-flex items-center gap-1.5">
             Fait avec <Heart size={12} className="text-sahla-primary fill-sahla-primary" /> pour la diaspora algérienne

@@ -1122,3 +1122,45 @@ sont faites.
 | Utilitaires (slug, tokens) | `lib/utils.ts` |
 | Config Tailwind | `tailwind.config.ts` |
 | Sitemap dynamique | `app/sitemap.ts` |
+
+## Publicité (AdSense) — inerte par défaut
+
+Tout le dispositif est piloté par une seule variable, `NEXT_PUBLIC_ADSENSE_CLIENT`,
+validée par `/^ca-pub-\d{16}$/` dans `lib/pub.ts`. Tant qu'elle est absente ou mal
+formée, `PUB_ACTIVE` est faux et il ne se passe **rien** : pas de bandeau, pas de
+lecture du stockage local, pas de script Google, pas d'emplacement affiché, `/ads.txt`
+répond 404, et la CSP reste fermée aux domaines publicitaires.
+
+La règle de validation est écrite deux fois : dans `lib/pub.ts` et dans
+`next.config.js`. Ce n'est pas un oubli — `next.config.js` est du CommonJS chargé
+avant la compilation TypeScript et ne peut pas importer le module. Si la forme de
+l'identifiant change, les deux doivent changer ensemble.
+
+### Le consentement conditionne le chargement, pas seulement l'affichage
+
+`ScriptsPub` ne rend le `<script>` AdSense que si l'état vaut `accepte`. Refuser
+n'est donc pas une préférence enregistrée pendant que les traceurs partent quand
+même : c'est l'absence de toute requête vers Google. C'est ce qui rend le bandeau
+sincère, et c'est la seule lecture défendable du RGPD.
+
+Les deux boutons du bandeau ont volontairement le même poids visuel : la CNIL
+sanctionne les bandeaux où refuser est plus difficile qu'accepter.
+
+### Mesuré le 9 décembre 2026
+
+| État | Hôtes externes contactés | Bandeau | Emplacement |
+|---|---|---|---|
+| Inerte (build de production) | `uabzgxtsorqmfkbitqyv.supabase.co` seul | absent | absent |
+| Actif, avant réponse | aucun domaine Google | présent | absent |
+| Actif, après « Refuser » | aucun domaine Google | disparaît | absent |
+| Actif, après « Accepter » | `googlesyndication.com` | disparaît | affiché |
+
+`/ads.txt` : 404 en inerte, 200 avec la ligne `google.com, pub-…, DIRECT,
+f08c47fec0942fa0` en actif.
+
+### Ce qui reste à faire avant de diffuser réellement
+
+Google exige un CMP **certifié par lui** pour le trafic européen. Le bandeau écrit
+ici est juridiquement correct mais n'est pas certifié. À l'acceptation du compte,
+activer « Privacy & messaging » dans la console AdSense ; le bandeau maison s'efface
+alors de lui-même (il suffira de ne pas le monter).

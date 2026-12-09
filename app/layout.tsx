@@ -6,6 +6,9 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { getSahlaStatsForMetadata } from '@/lib/queries/stats';
 import { SITE_URL } from '@/lib/site';
+import FournisseurConsentement from '@/components/pub/ConsentementPub';
+import BandeauConsentement from '@/components/pub/BandeauConsentement';
+import ScriptsPub from '@/components/pub/ScriptsPub';
 
 /**
  * Polices servies depuis notre propre domaine.
@@ -90,14 +93,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${dmSans.variable} ${outfit.variable} ${jetbrainsMono.variable}`}
     >
       <body>
-        <Navbar />
-        <main className="min-h-screen">{children}</main>
-        <Footer />
-        {/* Mesure d'audience Vercel : servie depuis /_vercel/insights, donc
-            même origine — elle passe la CSP `script-src 'self'` sans
-            l'assouplir, là où un script tiers (GA, Plausible) serait bloqué.
-            Elle ne dépose aucun cookie, d'où l'absence de bannière. */}
-        <Analytics />
+        {/* Le fournisseur de consentement enveloppe tout, mais reste inerte
+            tant que NEXT_PUBLIC_ADSENSE_CLIENT n'est pas renseignée : pas de
+            bandeau, pas de lecture du stockage, pas de script tiers. Le site
+            se comporte alors exactement comme avant son ajout. */}
+        <FournisseurConsentement>
+          <Navbar />
+          <main className="min-h-screen">{children}</main>
+          <Footer />
+          <BandeauConsentement />
+          <ScriptsPub />
+          {/* Mesure d'audience Vercel : servie depuis /_vercel/insights, donc
+              même origine — elle passe la CSP `script-src 'self'` sans
+              l'assouplir, là où un script tiers (GA, Plausible) serait bloqué.
+              Elle ne dépose aucun cookie, d'où l'absence de bannière. */}
+          <Analytics />
+        </FournisseurConsentement>
       </body>
     </html>
   );

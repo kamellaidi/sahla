@@ -4,28 +4,49 @@ import LegalLayout from '@/components/legal/LegalLayout';
 import LegalSection from '@/components/legal/LegalSection';
 import ContactLine from '@/components/legal/ContactLine';
 import { PROCESSORS } from '@/lib/legal';
+import { PUB_ACTIVE } from '@/lib/pub';
 import { absoluteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Politique de confidentialité — Sahla',
-  description:
-    'Sahla ne demande aucun compte et ne dépose aucun cookie. Ce que le site traite, pourquoi, et qui le reçoit.',
+  description: PUB_ACTIVE
+    ? "Sahla ne demande aucun compte. Aucun traceur publicitaire n'est déposé sans votre accord. Ce que le site traite, pourquoi, et qui le reçoit."
+    : 'Sahla ne demande aucun compte et ne dépose aucun cookie. Ce que le site traite, pourquoi, et qui le reçoit.',
   alternates: { canonical: absoluteUrl('/confidentialite') },
   robots: { index: true, follow: true },
 };
 
 export default function ConfidentialitePage() {
   return (
-    <LegalLayout title="Politique de confidentialité" updatedAt="8 décembre 2026">
+    <LegalLayout title="Politique de confidentialité" updatedAt="9 décembre 2026">
       <LegalSection title="En résumé">
         <ul className="list-disc space-y-1 pl-5">
           <li>Aucun compte, aucune inscription, aucun mot de passe.</li>
-          <li>
-            <strong>Aucun cookie et aucun traceur</strong> : le site ne lit ni n&apos;écrit rien sur
-            votre appareil. C&apos;est pourquoi aucune bannière de consentement ne vous est
-            présentée.
-          </li>
-          <li>Aucune mesure d&apos;audience, aucune publicité, aucun profilage.</li>
+          {PUB_ACTIVE ? (
+            <>
+              <li>
+                <strong>Aucun traceur tant que vous n&apos;avez pas accepté</strong> : si vous
+                refusez, ou si vous ne répondez pas, aucun script publicitaire n&apos;est chargé et
+                rien n&apos;est écrit sur votre appareil. Le dictionnaire fonctionne à
+                l&apos;identique.
+              </li>
+              <li>
+                Si vous acceptez, le site affiche de la publicité Google, qui dépose des traceurs
+                et peut servir à du ciblage. Vous pouvez revenir sur ce choix à tout moment depuis
+                le pied de page.
+              </li>
+              <li>Aucun profilage effectué par l&apos;éditeur lui-même.</li>
+            </>
+          ) : (
+            <>
+              <li>
+                <strong>Aucun cookie et aucun traceur</strong> : le site ne lit ni n&apos;écrit rien
+                sur votre appareil. C&apos;est pourquoi aucune bannière de consentement ne vous est
+                présentée.
+              </li>
+              <li>Aucune mesure d&apos;audience, aucune publicité, aucun profilage.</li>
+            </>
+          )}
           <li>Aucune donnée n&apos;est vendue ni cédée à des tiers.</li>
           <li>Aucun formulaire : le site ne vous demande jamais d&apos;écrire quoi que ce soit.</li>
         </ul>
@@ -58,7 +79,13 @@ export default function ConfidentialitePage() {
           <strong>intérêt légitime</strong> de l&apos;éditeur à fournir un service en ligne qui
           fonctionne, au sens de l&apos;article 6.1.f du RGPD.
         </p>
-        <p>Ces données ne sont jamais utilisées pour vous suivre, vous cibler ou vous identifier.</p>
+        <p>
+          Ces données ne sont jamais utilisées par l&apos;éditeur pour vous suivre, vous cibler ou
+          vous identifier.
+          {PUB_ACTIVE
+            ? " La publicité, qui relève d'une base légale différente — votre consentement —, fait l'objet d'une section distincte ci-dessous."
+            : ''}
+        </p>
       </LegalSection>
 
       <LegalSection title="Qui les reçoit">
@@ -84,6 +111,32 @@ export default function ConfidentialitePage() {
           aucune requête n&apos;est plus adressée à Google lors de votre visite.
         </p>
       </LegalSection>
+
+      {PUB_ACTIVE && (
+        <LegalSection title="Publicité">
+          <p>
+            Le site affiche de la publicité fournie par <strong>Google AdSense</strong>. Elle finance
+            l&apos;hébergement et permet que Sahla reste gratuit et sans compte.
+          </p>
+          <p>
+            Cette publicité repose sur des <strong>traceurs</strong> déposés sur votre appareil, qui
+            permettent à Google de mesurer l&apos;affichage des annonces et, le cas échéant, de les
+            personnaliser. La base légale n&apos;est plus l&apos;intérêt légitime mais votre{' '}
+            <strong>consentement</strong>, au sens de l&apos;article 6.1.a du RGPD.
+          </p>
+          <p>
+            Concrètement : tant que vous n&apos;avez pas cliqué sur « Accepter », le script
+            publicitaire de Google <strong>n&apos;est pas chargé du tout</strong>. Refuser n&apos;est
+            pas une préférence enregistrée pendant que les traceurs partent quand même — c&apos;est
+            l&apos;absence de toute requête vers Google. Refuser ne retire aucune fonctionnalité.
+          </p>
+          <p>
+            Vous pouvez changer d&apos;avis à tout moment : le lien{' '}
+            <strong>« Gérer mon choix sur la publicité »</strong> en bas de chaque page rouvre la
+            question.
+          </p>
+        </LegalSection>
+      )}
 
       <LegalSection title="Combien de temps">
         <p>
