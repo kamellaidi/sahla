@@ -19,17 +19,26 @@ import { ChevronLeft } from 'lucide-react';
 export const revalidate = 86400;
 export const dynamicParams = true;
 
+/**
+ * Next 15 : `params` et `searchParams` sont des promesses.
+ *
+ * Le routeur ne peut plus les livrer de façon synchrone, parce qu'il ne connaît
+ * pas toujours l'URL complète au moment où il commence à rendre la page. Il
+ * faut donc les attendre avant de s'en servir, dans `generateMetadata` comme
+ * dans le composant.
+ */
 interface Props {
-  params: { verbId: string };
+  params: Promise<{ verbId: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { verbId } = await params;
   const data = unwrap(
-    `Verbe "${params.verbId}"`,
+    `Verbe "${verbId}"`,
     await supabase
       .from('verbes')
       .select('verbe_arabizi, sens_fr')
-      .eq('verb_id', params.verbId)
+      .eq('verb_id', verbId)
       .maybeSingle()
   );
   if (!data) return { title: 'Verbe introuvable' };
@@ -53,13 +62,14 @@ const TEMPS_CONFIG = {
 type Temps = keyof typeof TEMPS_CONFIG;
 
 export default async function ConjugaisonVerbePage({ params }: Props) {
+  const { verbId } = await params;
   const [verbeResult, conjResult] = await Promise.all([
-    supabase.from('verbes').select('*').eq('verb_id', params.verbId).maybeSingle(),
-    supabase.from('conjugaisons').select('*').eq('verb_id', params.verbId),
+    supabase.from('verbes').select('*').eq('verb_id', verbId).maybeSingle(),
+    supabase.from('conjugaisons').select('*').eq('verb_id', verbId),
   ]);
 
-  const verbe = unwrap(`Verbe "${params.verbId}"`, verbeResult);
-  const conjData = unwrap(`Conjugaisons du verbe "${params.verbId}"`, conjResult);
+  const verbe = unwrap(`Verbe "${verbId}"`, verbeResult);
+  const conjData = unwrap(`Conjugaisons du verbe "${verbId}"`, conjResult);
 
   if (!verbe) notFound();
 
@@ -67,11 +77,11 @@ export default async function ConjugaisonVerbePage({ params }: Props) {
 
   // Mots liés à ce verbe
   const motLies = unwrap(
-    `Mots liés au verbe "${params.verbId}"`,
+    `Mots liés au verbe "${verbId}"`,
     await supabase
       .from('mots')
       .select('id, mot_arabizi, slug, traduction_fr')
-      .eq('verb_id', params.verbId)
+      .eq('verb_id', verbId)
       .limit(5)
   );
 

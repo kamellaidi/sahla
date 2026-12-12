@@ -40,14 +40,22 @@ function buildHref({ categorie, page }: { categorie?: string; page?: number }): 
   return qs ? `/dictionnaire?${qs}` : '/dictionnaire';
 }
 
+/**
+ * Next 15 : `searchParams` est une promesse.
+ *
+ * Le routeur ne peut plus la livrer de façon synchrone, parce qu'il ne connaît
+ * pas toujours l'URL complète au moment où il commence à rendre la page. Il
+ * faut donc l'attendre avant de s'en servir, ici comme dans le composant.
+ */
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }): Promise<Metadata> {
-  const categorie = parseCategorie(searchParams.categorie);
-  const page = parsePage(searchParams.page);
-  const isSearch = parseSearchQuery(searchParams.q).length > 0;
+  const params = await searchParams;
+  const categorie = parseCategorie(params.categorie);
+  const page = parsePage(params.page);
+  const isSearch = parseSearchQuery(params.q).length > 0;
 
   const title = categorie
     ? `Dictionnaire — ${categorie}${page > 1 ? ` (page ${page})` : ''}`
@@ -70,11 +78,12 @@ export async function generateMetadata({
 export default async function DictionnairePage({
   searchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
-  const demande = parseCategorie(searchParams.categorie);
-  const page = parsePage(searchParams.page);
-  const initialQuery = parseSearchQuery(searchParams.q);
+  const params = await searchParams;
+  const demande = parseCategorie(params.categorie);
+  const page = parsePage(params.page);
+  const initialQuery = parseSearchQuery(params.q);
 
   const categories = await fetchCategories();
   // Une catégorie venue de l'URL qui n'existe pas en base est ignorée, plutôt

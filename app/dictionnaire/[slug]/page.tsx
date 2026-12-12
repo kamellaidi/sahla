@@ -28,17 +28,26 @@ import EmplacementPub from '@/components/pub/EmplacementPub';
 export const revalidate = 86400;
 export const dynamicParams = true;
 
+/**
+ * Next 15 : `params` et `searchParams` sont des promesses.
+ *
+ * Le routeur ne peut plus les livrer de façon synchrone, parce qu'il ne connaît
+ * pas toujours l'URL complète au moment où il commence à rendre la page. Il
+ * faut donc les attendre avant de s'en servir, dans `generateMetadata` comme
+ * dans le composant.
+ */
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
   const mot = unwrap(
-    `Mot "${params.slug}"`,
+    `Mot "${slug}"`,
     await supabase
       .from('mots')
       .select('mot_arabizi, traduction_fr, exemple_arabizi')
-      .eq('slug', params.slug)
+      .eq('slug', slug)
       .maybeSingle()
   );
 
@@ -50,7 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: absoluteUrl(`/dictionnaire/${params.slug}`) },
+    alternates: { canonical: absoluteUrl(`/dictionnaire/${slug}`) },
     openGraph: { title, description },
   };
 }
@@ -143,7 +152,8 @@ async function fetchMotData(slug: string) {
 }
 
 export default async function MotPage({ params }: Props) {
-  const data = await fetchMotData(params.slug);
+  const { slug } = await params;
+  const data = await fetchMotData(slug);
   if (!data) notFound();
 
   const { mot, prev, next, categoryMots, conjugaisons, verbe } = data;

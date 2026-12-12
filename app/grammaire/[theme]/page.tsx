@@ -19,17 +19,26 @@ import { ChevronLeft } from 'lucide-react';
 export const revalidate = 86400;
 export const dynamicParams = true;
 
+/**
+ * Next 15 : `params` et `searchParams` sont des promesses.
+ *
+ * Le routeur ne peut plus les livrer de façon synchrone, parce qu'il ne connaît
+ * pas toujours l'URL complète au moment où il commence à rendre la page. Il
+ * faut donc les attendre avant de s'en servir, dans `generateMetadata` comme
+ * dans le composant.
+ */
 interface Props {
-  params: { theme: string };
+  params: Promise<{ theme: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { theme: themeSlug } = await params;
   const data = unwrap(
-    `Thème de grammaire "${params.theme}"`,
+    `Thème de grammaire "${themeSlug}"`,
     await supabase
       .from('grammaire')
       .select('theme')
-      .eq('theme_slug', params.theme)
+      .eq('theme_slug', themeSlug)
       .limit(1)
       .maybeSingle()
   );
@@ -50,12 +59,13 @@ export async function generateStaticParams() {
 }
 
 export default async function GrammaireThemePage({ params }: Props) {
+  const { theme: themeSlug } = await params;
   const data = unwrap(
-    `Règles de grammaire du thème "${params.theme}"`,
+    `Règles de grammaire du thème "${themeSlug}"`,
     await supabase
       .from('grammaire')
       .select('*')
-      .eq('theme_slug', params.theme)
+      .eq('theme_slug', themeSlug)
       .order('id')
   );
 
